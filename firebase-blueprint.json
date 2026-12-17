@@ -1,0 +1,578 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account preferences, notification email settings, active creator subscription tier, and sponsor directory unlock tier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["free", "plus", "pro"]
+        },
+        "sponsorPlanTier": {
+          "type": "string",
+          "enum": ["sponsor_free", "sponsor_10", "sponsor_20", "sponsor_unlimited"]
+        },
+        "unlockedCreatorIds": {
+          "type": "array",
+          "description": "Bounded list (max 25) of creator kit IDs unlocked by a sponsor"
+        },
+        "notificationEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "emailAlertsEnabled": {
+          "type": "boolean"
+        },
+        "lastPaymentReference": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "lastPaymentPlan": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "planTier", "createdAt", "updatedAt"]
+    },
+    "MediaKit": {
+      "title": "MediaKit",
+      "description": "A YouTube creator's live sponsor media kit, verified channel badge, recent videos, and calculated rate card.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "channelName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "channelHandle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "niche": {
+          "type": "string",
+          "enum": [
+            "Tech & Software",
+            "Personal Finance",
+            "Design & Productivity",
+            "Gaming & Esports",
+            "Education & Science",
+            "Lifestyle & Vlog"
+          ]
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "avatarPreset": {
+          "type": "string",
+          "enum": ["tech", "design", "studio"]
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 160000
+        },
+        "subscribers": {
+          "type": "number"
+        },
+        "avgViewsLast10": {
+          "type": "number"
+        },
+        "engagementRate": {
+          "type": "number"
+        },
+        "topGeo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "topGeoShare": {
+          "type": "number"
+        },
+        "audienceAge": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "cpmRate": {
+          "type": "number"
+        },
+        "rates": {
+          "type": "object",
+          "description": "Calculated sponsorship rates in USD"
+        },
+        "pastSponsors": {
+          "type": "array",
+          "description": "Up to 6 past sponsor placements"
+        },
+        "recentVideos": {
+          "type": "array",
+          "description": "Up to 4 recent YouTube uploads synced from channel feed"
+        },
+        "isVerifiedOwner": {
+          "type": "boolean"
+        },
+        "verificationCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "listedInDirectory": {
+          "type": "boolean"
+        },
+        "hideBranding": {
+          "type": "boolean"
+        },
+        "customDomain": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "channelName",
+        "channelHandle",
+        "niche",
+        "bio",
+        "avatarPreset",
+        "subscribers",
+        "avgViewsLast10",
+        "engagementRate",
+        "topGeo",
+        "topGeoShare",
+        "audienceAge",
+        "cpmRate",
+        "rates",
+        "pastSponsors",
+        "isPublished",
+        "listedInDirectory",
+        "hideBranding",
+        "customDomain",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SponsorInquiry": {
+      "title": "SponsorInquiry",
+      "description": "Inbound brand sponsorship inquiry submitted via a creator's public media kit.",
+      "type": "object",
+      "properties": {
+        "kitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "packageType": {
+          "type": "string",
+          "enum": [
+            "60s Integration",
+            "Dedicated Video",
+            "Shorts Bundle",
+            "Newsletter + Link"
+          ]
+        },
+        "budgetUsd": {
+          "type": "number"
+        },
+        "targetWindow": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "replied", "booked", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "kitId",
+        "brandName",
+        "contactName",
+        "contactEmail",
+        "packageType",
+        "budgetUsd",
+        "targetWindow",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsProof": {
+      "title": "AnalyticsProof",
+      "description": "Creator-uploaded YouTube Studio analytics screenshot for sponsor verification.",
+      "type": "object",
+      "properties": {
+        "kitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Audience Geography",
+            "Age & Gender",
+            "Views & Reach",
+            "Engagement & Retention"
+          ]
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "minLength": 50,
+          "maxLength": 350000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "kitId",
+        "ownerId",
+        "category",
+        "caption",
+        "imageDataUrl",
+        "createdAt"
+      ]
+    },
+    "SponsorCampaign": {
+      "title": "SponsorCampaign",
+      "description": "Open brand sponsorship brief posted on the reverse marketplace campaign board.",
+      "type": "object",
+      "properties": {
+        "sponsorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "productUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "niche": {
+          "type": "string",
+          "enum": [
+            "Tech & Software",
+            "Personal Finance",
+            "Design & Productivity",
+            "Gaming & Esports",
+            "Education & Science",
+            "Lifestyle & Vlog"
+          ]
+        },
+        "packageType": {
+          "type": "string",
+          "enum": [
+            "60s Integration",
+            "Dedicated Video",
+            "Shorts Bundle",
+            "Newsletter + Link"
+          ]
+        },
+        "budgetUsd": {
+          "type": "number"
+        },
+        "targetWindow": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "brief": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "paused", "closed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sponsorId",
+        "brandName",
+        "productUrl",
+        "niche",
+        "packageType",
+        "budgetUsd",
+        "targetWindow",
+        "brief",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CampaignApplication": {
+      "title": "CampaignApplication",
+      "description": "Creator pitch submitted against an open sponsor campaign brief.",
+      "type": "object",
+      "properties": {
+        "campaignId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "channelName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "channelHandle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "avgViewsLast10": {
+          "type": "number"
+        },
+        "proposedRateUsd": {
+          "type": "number"
+        },
+        "pitchNote": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "shortlisted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "campaignId",
+        "creatorId",
+        "kitId",
+        "channelName",
+        "channelHandle",
+        "avgViewsLast10",
+        "proposedRateUsd",
+        "pitchNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentReceipt": {
+      "title": "PaymentReceipt",
+      "description": "Immutable Paystack transaction receipt verifying a creator or sponsor plan upgrade.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planKey": {
+          "type": "string",
+          "enum": ["plus", "pro", "sponsor_10", "sponsor_20", "sponsor_unlimited"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["Creator", "Sponsor"]
+        },
+        "tier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "amountSubunit": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "NGN"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["success"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "reference",
+        "planKey",
+        "side",
+        "tier",
+        "amountSubunit",
+        "currency",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private creator workspace profile, notification preferences, and active subscription plan tier."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentReceipt"
+      },
+      "description": "Immutable Paystack transaction receipts for verified plan upgrades."
+    },
+    "/mediaKits/{kitId}": {
+      "schema": {
+        "$ref": "#/entities/MediaKit"
+      },
+      "description": "Publicly shareable (when isPublished is true) creator media kits, verified badges, recent videos, and rate cards."
+    },
+    "/mediaKits/{kitId}/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/SponsorInquiry"
+      },
+      "description": "Private sponsor inquiries under a creator's media kit; readable and manageable only by the kit owner."
+    },
+    "/mediaKits/{kitId}/analyticsProofs/{proofId}": {
+      "schema": {
+        "$ref": "#/entities/AnalyticsProof"
+      },
+      "description": "Verified YouTube Studio analytics screenshots attached by the creator for sponsor inspection."
+    },
+    "/sponsorCampaigns/{campaignId}": {
+      "schema": {
+        "$ref": "#/entities/SponsorCampaign"
+      },
+      "description": "Open brand sponsorship campaigns on the reverse marketplace board."
+    },
+    "/sponsorCampaigns/{campaignId}/applications/{applicationId}": {
+      "schema": {
+        "$ref": "#/entities/CampaignApplication"
+      },
+      "description": "Creator pitches submitted to an open sponsor campaign."
+    }
+  }
+}

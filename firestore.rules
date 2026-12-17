@@ -1,0 +1,505 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'planTier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'planTier', 'sponsorPlanTier',
+          'unlockedCreatorIds', 'notificationEmail', 'emailAlertsEnabled',
+          'lastPaymentReference', 'lastPaymentPlan',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.planTier in ['free', 'plus', 'pro']
+        && (!('sponsorPlanTier' in data) || data.sponsorPlanTier in ['sponsor_free', 'sponsor_10', 'sponsor_20', 'sponsor_unlimited'])
+        && (!('unlockedCreatorIds' in data) || (
+          data.unlockedCreatorIds is list
+          && data.unlockedCreatorIds.size() <= 25
+          && (data.unlockedCreatorIds.size() == 0 || isValidId(data.unlockedCreatorIds[0]))
+        ))
+        && (!('notificationEmail' in data) || (data.notificationEmail is string && data.notificationEmail.size() <= 120))
+        && (!('emailAlertsEnabled' in data) || data.emailAlertsEnabled is bool)
+        && (!('lastPaymentReference' in data) || (data.lastPaymentReference is string && data.lastPaymentReference.size() <= 100))
+        && (!('lastPaymentPlan' in data) || (data.lastPaymentPlan is string && data.lastPaymentPlan.size() <= 32))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentReceipt(data, userId, paymentId) {
+      return data.keys().hasAll([
+          'uid', 'reference', 'planKey', 'side', 'tier',
+          'amountSubunit', 'currency', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'reference', 'planKey', 'side', 'tier',
+          'amountSubunit', 'currency', 'status', 'createdAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.reference == paymentId
+        && isValidId(data.reference)
+        && data.reference.size() >= 6 && data.reference.size() <= 100
+        && data.planKey in ['plus', 'pro', 'sponsor_10', 'sponsor_20', 'sponsor_unlimited']
+        && data.side in ['Creator', 'Sponsor']
+        && data.tier is string && data.tier.size() >= 2 && data.tier.size() <= 32
+        && data.amountSubunit is number && data.amountSubunit >= 100 && data.amountSubunit <= 100000000
+        && data.currency in ['USD', 'NGN']
+        && data.status == 'success'
+        && data.createdAt is timestamp;
+    }
+
+    function hasMatchingPaymentReceipt(userId, planKey) {
+      return ('lastPaymentReference' in incoming())
+        && isValidId(incoming().lastPaymentReference)
+        && incoming().lastPaymentReference.size() >= 6
+        && existsAfter(/databases/$(database)/documents/users/$(userId)/payments/$(incoming().lastPaymentReference))
+        && getAfter(/databases/$(database)/documents/users/$(userId)/payments/$(incoming().lastPaymentReference)).data.planKey == planKey;
+    }
+
+    function isValidRates(rates) {
+      return rates is map
+        && rates.keys().hasAll(['integration60s', 'dedicatedVideo', 'shortsPack', 'pinnedLink'])
+        && rates.keys().hasOnly(['integration60s', 'dedicatedVideo', 'shortsPack', 'pinnedLink'])
+        && rates.integration60s is number && rates.integration60s >= 0 && rates.integration60s <= 1000000
+        && rates.dedicatedVideo is number && rates.dedicatedVideo >= 0 && rates.dedicatedVideo <= 1000000
+        && rates.shortsPack is number && rates.shortsPack >= 0 && rates.shortsPack <= 1000000
+        && rates.pinnedLink is number && rates.pinnedLink >= 0 && rates.pinnedLink <= 1000000;
+    }
+
+    function isValidPastSponsors(items) {
+      return items is list
+        && items.size() <= 6
+        && (items.size() == 0 || (
+          items[0] is map
+          && items[0].keys().hasAll(['brandName', 'campaignType', 'viewsDelivered'])
+          && items[0].brandName is string && items[0].brandName.size() >= 1 && items[0].brandName.size() <= 60
+          && items[0].campaignType is string && items[0].campaignType.size() >= 1 && items[0].campaignType.size() <= 60
+          && items[0].viewsDelivered is number && items[0].viewsDelivered >= 0 && items[0].viewsDelivered <= 100000000
+          && (!('videoUrl' in items[0]) || (items[0].videoUrl is string && items[0].videoUrl.size() <= 240))
+        ));
+    }
+
+    function isValidRecentVideos(videos) {
+      return videos is list
+        && videos.size() <= 4
+        && (videos.size() == 0 || (
+          videos[0] is map
+          && videos[0].keys().hasAll(['videoId', 'title', 'thumbnailUrl', 'videoUrl', 'views'])
+          && videos[0].videoId is string && videos[0].videoId.size() >= 1 && videos[0].videoId.size() <= 32
+          && videos[0].title is string && videos[0].title.size() >= 1 && videos[0].title.size() <= 140
+          && videos[0].thumbnailUrl is string && videos[0].thumbnailUrl.size() <= 300
+          && videos[0].videoUrl is string && videos[0].videoUrl.size() <= 300
+          && videos[0].views is number && videos[0].views >= 0 && videos[0].views <= 500000000
+        ));
+    }
+
+    function isValidMediaKit(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'channelName', 'channelHandle', 'niche', 'bio',
+          'avatarPreset', 'subscribers', 'avgViewsLast10', 'engagementRate',
+          'topGeo', 'topGeoShare', 'audienceAge', 'cpmRate', 'rates',
+          'pastSponsors', 'isPublished', 'listedInDirectory', 'hideBranding',
+          'customDomain', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'slug', 'channelName', 'channelHandle', 'niche', 'bio',
+          'avatarPreset', 'avatarUrl', 'subscribers', 'avgViewsLast10', 'engagementRate',
+          'topGeo', 'topGeoShare', 'audienceAge', 'cpmRate', 'rates',
+          'pastSponsors', 'recentVideos', 'isVerifiedOwner', 'verificationCode',
+          'isPublished', 'listedInDirectory', 'hideBranding',
+          'customDomain', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 80
+        && data.channelHandle is string && data.channelHandle.size() >= 2 && data.channelHandle.size() <= 64
+        && data.niche in [
+          'Tech & Software', 'Personal Finance', 'Design & Productivity',
+          'Gaming & Esports', 'Education & Science', 'Lifestyle & Vlog'
+        ]
+        && data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 500
+        && data.avatarPreset in ['tech', 'design', 'studio']
+        && (!('avatarUrl' in data) || (
+          data.avatarUrl is string
+          && data.avatarUrl.size() <= 160000
+          && (
+            data.avatarUrl == '' ||
+            data.avatarUrl.matches('^https://(yt3\\.googleusercontent\\.com|yt3\\.ggpht\\.com|i\\.ytimg\\.com)/.*$') ||
+            data.avatarUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+          )
+        ))
+        && data.subscribers is number && data.subscribers >= 0 && data.subscribers <= 500000000
+        && data.avgViewsLast10 is number && data.avgViewsLast10 >= 0 && data.avgViewsLast10 <= 100000000
+        && data.engagementRate is number && data.engagementRate >= 0 && data.engagementRate <= 100
+        && data.topGeo is string && data.topGeo.size() >= 2 && data.topGeo.size() <= 80
+        && data.topGeoShare is number && data.topGeoShare >= 0 && data.topGeoShare <= 100
+        && data.audienceAge is string && data.audienceAge.size() >= 2 && data.audienceAge.size() <= 40
+        && data.cpmRate is number && data.cpmRate >= 1 && data.cpmRate <= 500
+        && isValidRates(data.rates)
+        && isValidPastSponsors(data.pastSponsors)
+        && (!('recentVideos' in data) || isValidRecentVideos(data.recentVideos))
+        && (!('isVerifiedOwner' in data) || data.isVerifiedOwner is bool)
+        && (!('verificationCode' in data) || (data.verificationCode is string && data.verificationCode.size() <= 24))
+        && data.isPublished is bool
+        && data.listedInDirectory is bool
+        && data.hideBranding is bool
+        && data.customDomain is string && data.customDomain.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data, kitId) {
+      return data.keys().hasAll([
+          'kitId', 'brandName', 'contactName', 'contactEmail', 'packageType',
+          'budgetUsd', 'targetWindow', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'kitId', 'brandName', 'contactName', 'contactEmail', 'packageType',
+          'budgetUsd', 'targetWindow', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.kitId == kitId
+        && isValidId(data.kitId)
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+        && data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 80
+        && data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 120
+        && data.packageType in ['60s Integration', 'Dedicated Video', 'Shorts Bundle', 'Newsletter + Link']
+        && data.budgetUsd is number && data.budgetUsd >= 0 && data.budgetUsd <= 1000000
+        && data.targetWindow is string && data.targetWindow.size() >= 2 && data.targetWindow.size() <= 60
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 1000
+        && data.status in ['new', 'replied', 'booked', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsProof(data, kitId) {
+      return data.keys().hasAll(['kitId', 'ownerId', 'category', 'caption', 'imageDataUrl', 'createdAt'])
+        && data.keys().hasOnly(['kitId', 'ownerId', 'category', 'caption', 'imageDataUrl', 'createdAt'])
+        && data.kitId == kitId
+        && isValidId(data.kitId)
+        && isValidId(data.ownerId)
+        && data.category in ['Audience Geography', 'Age & Gender', 'Views & Reach', 'Engagement & Retention']
+        && data.caption is string && data.caption.size() >= 2 && data.caption.size() <= 100
+        && data.imageDataUrl is string && data.imageDataUrl.size() >= 50 && data.imageDataUrl.size() <= 350000
+        && data.imageDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'sponsorId', 'brandName', 'productUrl', 'niche', 'packageType',
+          'budgetUsd', 'targetWindow', 'brief', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sponsorId', 'brandName', 'productUrl', 'niche', 'packageType',
+          'budgetUsd', 'targetWindow', 'brief', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sponsorId)
+        && data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80
+        && data.productUrl is string && data.productUrl.size() <= 200
+        && (data.productUrl == '' || data.productUrl.matches('^https://.*$'))
+        && data.niche in [
+          'Tech & Software', 'Personal Finance', 'Design & Productivity',
+          'Gaming & Esports', 'Education & Science', 'Lifestyle & Vlog'
+        ]
+        && data.packageType in ['60s Integration', 'Dedicated Video', 'Shorts Bundle', 'Newsletter + Link']
+        && data.budgetUsd is number && data.budgetUsd >= 50 && data.budgetUsd <= 1000000
+        && data.targetWindow is string && data.targetWindow.size() >= 2 && data.targetWindow.size() <= 60
+        && data.brief is string && data.brief.size() >= 15 && data.brief.size() <= 1000
+        && data.status in ['open', 'paused', 'closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCampaignApplication(data, campaignId) {
+      return data.keys().hasAll([
+          'campaignId', 'creatorId', 'kitId', 'channelName', 'channelHandle',
+          'avgViewsLast10', 'proposedRateUsd', 'pitchNote', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'campaignId', 'creatorId', 'kitId', 'channelName', 'channelHandle',
+          'avgViewsLast10', 'proposedRateUsd', 'pitchNote', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.campaignId == campaignId
+        && isValidId(data.campaignId)
+        && isValidId(data.creatorId)
+        && isValidId(data.kitId)
+        && data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 80
+        && data.channelHandle is string && data.channelHandle.size() >= 2 && data.channelHandle.size() <= 64
+        && data.avgViewsLast10 is number && data.avgViewsLast10 >= 0 && data.avgViewsLast10 <= 100000000
+        && data.proposedRateUsd is number && data.proposedRateUsd >= 0 && data.proposedRateUsd <= 1000000
+        && data.pitchNote is string && data.pitchNote.size() >= 10 && data.pitchNote.size() <= 800
+        && data.status in ['pending', 'shortlisted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().planTier == 'free'
+        && (!('sponsorPlanTier' in incoming()) || incoming().sponsorPlanTier == 'sponsor_free')
+        && (!('unlockedCreatorIds' in incoming()) || incoming().unlockedCreatorIds.size() == 0)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'planTier', 'sponsorPlanTier',
+          'unlockedCreatorIds', 'notificationEmail', 'emailAlertsEnabled',
+          'lastPaymentReference', 'lastPaymentPlan', 'updatedAt'
+        ])
+        && (
+          incoming().planTier == existing().planTier ||
+          incoming().planTier == 'free' ||
+          hasMatchingPaymentReceipt(userId, incoming().planTier)
+        )
+        && (
+          !('sponsorPlanTier' in incoming()) ||
+          ('sponsorPlanTier' in existing() && incoming().sponsorPlanTier == existing().sponsorPlanTier) ||
+          incoming().sponsorPlanTier == 'sponsor_free' ||
+          hasMatchingPaymentReceipt(userId, incoming().sponsorPlanTier)
+        );
+
+      match /payments/{paymentId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(paymentId)
+          && request.auth.uid == userId;
+
+        allow list: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(paymentId)
+          && request.auth.uid == userId
+          && isValidPaymentReceipt(incoming(), userId, paymentId)
+          && incoming().createdAt == request.time;
+      }
+    }
+
+    match /mediaKits/{kitId} {
+      allow get: if isValidId(kitId) && (
+        existing().isPublished == true ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if (existing().isPublished == true && existing().listedInDirectory == true)
+        || (existing().isPublished == true && existing().customDomain != '')
+        || (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(kitId)
+        && isValidMediaKit(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(kitId)
+        && isValidMediaKit(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'channelName', 'channelHandle', 'niche', 'bio', 'avatarPreset', 'avatarUrl',
+          'subscribers', 'avgViewsLast10', 'engagementRate', 'topGeo', 'topGeoShare',
+          'audienceAge', 'cpmRate', 'rates', 'pastSponsors', 'recentVideos',
+          'isVerifiedOwner', 'verificationCode', 'isPublished',
+          'listedInDirectory', 'hideBranding', 'customDomain', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(kitId)
+        && existing().ownerId == request.auth.uid;
+
+      match /inquiries/{inquiryId} {
+        allow get: if isVerifiedUser()
+          && isValidId(kitId)
+          && isValidId(inquiryId)
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid;
+
+        allow list: if isVerifiedUser()
+          && isValidId(kitId)
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(kitId)
+          && isValidId(inquiryId)
+          && isValidInquiry(incoming(), kitId)
+          && incoming().status == 'new'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/mediaKits/$(kitId))
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.isPublished == true;
+
+        allow update: if isVerifiedUser()
+          && isValidId(kitId)
+          && isValidId(inquiryId)
+          && isValidInquiry(incoming(), kitId)
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'archived'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(kitId)
+          && isValidId(inquiryId)
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid;
+      }
+
+      match /analyticsProofs/{proofId} {
+        allow get: if isValidId(kitId)
+          && isValidId(proofId)
+          && (
+            get(/databases/$(database)/documents/mediaKits/$(kitId)).data.isPublished == true ||
+            (isSignedIn() && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid)
+          );
+
+        allow list: if isValidId(kitId)
+          && (
+            get(/databases/$(database)/documents/mediaKits/$(kitId)).data.isPublished == true ||
+            (isSignedIn() && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid)
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(kitId)
+          && isValidId(proofId)
+          && isValidAnalyticsProof(incoming(), kitId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/mediaKits/$(kitId))
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(kitId)
+          && isValidId(proofId)
+          && get(/databases/$(database)/documents/mediaKits/$(kitId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /sponsorCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && (
+        existing().status == 'open' ||
+        (isSignedIn() && existing().sponsorId == request.auth.uid)
+      );
+
+      allow list: if existing().status == 'open'
+        || (isSignedIn() && existing().sponsorId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().sponsorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && existing().sponsorId == request.auth.uid
+        && incoming().sponsorId == existing().sponsorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'closed'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'productUrl', 'niche', 'packageType',
+          'budgetUsd', 'targetWindow', 'brief', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(campaignId)
+        && existing().sponsorId == request.auth.uid;
+
+      match /applications/{applicationId} {
+        allow get: if isVerifiedUser()
+          && isValidId(campaignId)
+          && isValidId(applicationId)
+          && (
+            existing().creatorId == request.auth.uid ||
+            get(/databases/$(database)/documents/sponsorCampaigns/$(campaignId)).data.sponsorId == request.auth.uid
+          );
+
+        allow list: if isVerifiedUser()
+          && isValidId(campaignId)
+          && (
+            existing().creatorId == request.auth.uid ||
+            get(/databases/$(database)/documents/sponsorCampaigns/$(campaignId)).data.sponsorId == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(campaignId)
+          && isValidId(applicationId)
+          && isValidCampaignApplication(incoming(), campaignId)
+          && incoming().creatorId == request.auth.uid
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/sponsorCampaigns/$(campaignId))
+          && get(/databases/$(database)/documents/sponsorCampaigns/$(campaignId)).data.status == 'open'
+          && exists(/databases/$(database)/documents/mediaKits/$(incoming().kitId))
+          && get(/databases/$(database)/documents/mediaKits/$(incoming().kitId)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerifiedUser()
+          && isValidId(campaignId)
+          && isValidId(applicationId)
+          && isValidCampaignApplication(incoming(), campaignId)
+          && get(/databases/$(database)/documents/sponsorCampaigns/$(campaignId)).data.sponsorId == request.auth.uid
+          && incoming().campaignId == existing().campaignId
+          && incoming().creatorId == existing().creatorId
+          && incoming().kitId == existing().kitId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'declined'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(campaignId)
+          && isValidId(applicationId)
+          && existing().creatorId == request.auth.uid;
+      }
+    }
+  }
+}
