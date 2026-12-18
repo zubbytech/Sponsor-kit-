@@ -403,12 +403,16 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    await signOut(auth);
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignored
+    }
     setActivePlan('free');
     setSponsorPlan('sponsor_free');
     setUnlockedCreatorIds([]);
     setUnreadInquiriesCount(0);
-    setActiveTab('home');
+    // User stays on their current view/tab instead of being redirected to home
   };
 
   const handleSelectPlan = async (tier: PlanTier) => {
