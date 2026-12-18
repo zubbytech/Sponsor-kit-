@@ -1,5 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from 'firebase/auth';
 import {
   collection,
   doc,
@@ -44,22 +51,47 @@ import {
   AnimatedShieldVerifyIcon,
 } from './components/AnimatedIcons';
 import { RateCalculator } from './components/RateCalculator';
-import { CreatorStudio } from './components/CreatorStudio';
-import { PublicMediaKitView } from './components/PublicMediaKitView';
 import { AppViewTab, MenuDrawer } from './components/MenuDrawer';
-import { ProfileAndPlanView } from './components/ProfileAndPlanView';
-import { SponsorDirectory } from './components/SponsorDirectory';
 import { CreatorHeroSlideshow } from './components/CreatorHeroSlideshow';
 import { SponsorKitBrand } from './components/SponsorKitLogo';
-import { CampaignBoard } from './components/CampaignBoard';
-import {
-  CheckoutPendingModal,
+import type {
   PendingPlanSelection,
   VerifiedPaystackReceipt,
 } from './components/CheckoutPendingModal';
-import { LegalDocType, LegalModal } from './components/LegalModal';
+import type { LegalDocType } from './components/LegalModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ArrowRight, ExternalLink, Lock, LockOpen, Menu } from 'lucide-react';
+
+const CreatorStudio = lazy(() =>
+  import('./components/CreatorStudio').then((m) => ({ default: m.CreatorStudio }))
+);
+const PublicMediaKitView = lazy(() =>
+  import('./components/PublicMediaKitView').then((m) => ({ default: m.PublicMediaKitView }))
+);
+const ProfileAndPlanView = lazy(() =>
+  import('./components/ProfileAndPlanView').then((m) => ({ default: m.ProfileAndPlanView }))
+);
+const SponsorDirectory = lazy(() =>
+  import('./components/SponsorDirectory').then((m) => ({ default: m.SponsorDirectory }))
+);
+const CampaignBoard = lazy(() =>
+  import('./components/CampaignBoard').then((m) => ({ default: m.CampaignBoard }))
+);
+const CheckoutPendingModal = lazy(() =>
+  import('./components/CheckoutPendingModal').then((m) => ({ default: m.CheckoutPendingModal }))
+);
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
+);
+
+function LazyViewFallback() {
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-4">
+      <div className="h-7 w-48 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
+      <div className="h-56 w-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl animate-pulse" />
+    </div>
+  );
+}
 
 const ORDERED_PLANS: PlanTier[] = ['free', 'plus', 'pro'];
 const VALID_DOC_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -133,8 +165,16 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Listen to Firebase Auth state
+  // Listen to Firebase Auth state & complete redirect sign-ins on Safari/iOS WebViews
   useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      const code = (error as { code?: string } | null)?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains to sign in from this published URL.`
+        );
+      }
+    });
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -392,6 +432,22 @@ export default function App() {
     } catch (error) {
       const code = (error as { code?: string } | null)?.code || '';
       const rawMsg = error instanceof Error ? error.message : 'Unable to sign in with Google.';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(
+            redirectErr instanceof Error
+              ? redirectErr.message
+              : 'Unable to open Google Sign-In on this browser.'
+          );
+          return;
+        }
+      }
       if (code === 'auth/unauthorized-domain' || rawMsg.includes('unauthorized-domain')) {
         setAuthError(
           `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains to sign in from this published URL.`
@@ -866,20 +922,22 @@ export default function App() {
 
   if (activePublicKit) {
     return (
-      <PublicMediaKitView
-        kit={activePublicKit}
-        onBack={handleClosePublicView}
-        onGoHome={() => {
-          handleClosePublicView();
-          navigateToHomeSection();
-        }}
-        onCloneToStudio={(sample) => {
-          setTemplateToClone(sample);
-          handleClosePublicView();
-          setActiveTab('studio');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      <Suspense fallback={<LazyViewFallback />}>
+        <PublicMediaKitView
+          kit={activePublicKit}
+          onBack={handleClosePublicView}
+          onGoHome={() => {
+            handleClosePublicView();
+            navigateToHomeSection();
+          }}
+          onCloneToStudio={(sample) => {
+            setTemplateToClone(sample);
+            handleClosePublicView();
+            setActiveTab('studio');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -1615,98 +1673,106 @@ export default function App() {
 
         {/* VIEW 2: For Sponsors — Channel Discovery & Comparison Directory */}
         {activeTab === 'sponsors' && (
-          <SponsorDirectory
-            channels={directoryChannels}
-            sponsorPlan={sponsorPlan}
-            unlockedCreatorIds={unlockedCreatorIds}
-            currentUserId={user?.uid}
-            savingSponsorPlan={savingSponsorPlan}
-            onSelectChannel={handleOpenPublicView}
-            onUnlockChannel={handleUnlockChannel}
-            onSelectSponsorPlan={handleSelectSponsorPlan}
-            onRequestPaidSponsorPlan={openSponsorCheckout}
-            onRequireSignIn={handleSignIn}
-            onSwitchToCreatorPortal={() => {
-              setActiveTab('studio');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenCampaignBoard={() => {
-              setActiveTab('campaigns');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
+          <Suspense fallback={<LazyViewFallback />}>
+            <SponsorDirectory
+              channels={directoryChannels}
+              sponsorPlan={sponsorPlan}
+              unlockedCreatorIds={unlockedCreatorIds}
+              currentUserId={user?.uid}
+              savingSponsorPlan={savingSponsorPlan}
+              onSelectChannel={handleOpenPublicView}
+              onUnlockChannel={handleUnlockChannel}
+              onSelectSponsorPlan={handleSelectSponsorPlan}
+              onRequestPaidSponsorPlan={openSponsorCheckout}
+              onRequireSignIn={handleSignIn}
+              onSwitchToCreatorPortal={() => {
+                setActiveTab('studio');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenCampaignBoard={() => {
+                setActiveTab('campaigns');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          </Suspense>
         )}
 
         {/* VIEW 3: Reverse Marketplace — Sponsor Campaign Board */}
         {activeTab === 'campaigns' && (
-          <CampaignBoard
-            user={user}
-            authReady={authReady}
-            userKits={userKits}
-            sponsorPlan={sponsorPlan}
-            onSignIn={handleSignIn}
-            onOpenStudio={() => {
-              setActiveTab('studio');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenKitPreview={handleOpenPublicView}
-            onRequestPaidSponsorPlan={openSponsorCheckout}
-          />
+          <Suspense fallback={<LazyViewFallback />}>
+            <CampaignBoard
+              user={user}
+              authReady={authReady}
+              userKits={userKits}
+              sponsorPlan={sponsorPlan}
+              onSignIn={handleSignIn}
+              onOpenStudio={() => {
+                setActiveTab('studio');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenKitPreview={handleOpenPublicView}
+              onRequestPaidSponsorPlan={openSponsorCheckout}
+            />
+          </Suspense>
         )}
 
         {/* VIEW 4 & 5: Creator Studio / Sponsor Inbox Tab */}
         {(activeTab === 'studio' || activeTab === 'inbox') && (
-          <CreatorStudio
-            user={user}
-            authReady={authReady}
-            userKits={userKits}
-            selectedKitId={selectedKitId}
-            onSelectKitId={setSelectedKitId}
-            onSignIn={handleSignIn}
-            onOpenPublicView={handleOpenPublicView}
-            initialTemplate={templateToClone}
-            onConsumeTemplate={() => setTemplateToClone(null)}
-            onKitSaved={handleKitSaved}
-            onKitDeleted={handleKitDeleted}
-            onRefreshUnreadCount={() => void refreshUnreadInquiries(userKits)}
-            initialTab={activeTab === 'inbox' ? 'inquiries' : 'editor'}
-            activePlan={activePlan}
-            unreadInquiriesCount={unreadInquiriesCount}
-            onOpenProfile={() => {
-              setActiveTab('profile');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onRequestUpgradePlan={openCreatorCheckout}
-            onTestCustomDomain={handleTestCustomDomain}
-          />
+          <Suspense fallback={<LazyViewFallback />}>
+            <CreatorStudio
+              user={user}
+              authReady={authReady}
+              userKits={userKits}
+              selectedKitId={selectedKitId}
+              onSelectKitId={setSelectedKitId}
+              onSignIn={handleSignIn}
+              onOpenPublicView={handleOpenPublicView}
+              initialTemplate={templateToClone}
+              onConsumeTemplate={() => setTemplateToClone(null)}
+              onKitSaved={handleKitSaved}
+              onKitDeleted={handleKitDeleted}
+              onRefreshUnreadCount={() => void refreshUnreadInquiries(userKits)}
+              initialTab={activeTab === 'inbox' ? 'inquiries' : 'editor'}
+              activePlan={activePlan}
+              unreadInquiriesCount={unreadInquiriesCount}
+              onOpenProfile={() => {
+                setActiveTab('profile');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onRequestUpgradePlan={openCreatorCheckout}
+              onTestCustomDomain={handleTestCustomDomain}
+            />
+          </Suspense>
         )}
 
         {/* VIEW 6: Profile & Alerts Tab */}
         {activeTab === 'profile' && (
-          <ProfileAndPlanView
-            user={user}
-            activePlan={activePlan}
-            sponsorPlan={sponsorPlan}
-            unlockedCreatorIds={unlockedCreatorIds}
-            userKits={userKits}
-            notificationEmail={notificationEmail}
-            emailAlertsEnabled={emailAlertsEnabled}
-            savingAlerts={savingAlerts}
-            onSaveAlertPreferences={handleSaveAlertPreferences}
-            onSignIn={handleSignIn}
-            onOpenStudio={() => {
-              setActiveTab('studio');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenSponsors={() => {
-              setActiveTab('sponsors');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenPricing={(side) => {
-              setPricingTab(side);
-              navigateToHomeSection('pricing');
-            }}
-          />
+          <Suspense fallback={<LazyViewFallback />}>
+            <ProfileAndPlanView
+              user={user}
+              activePlan={activePlan}
+              sponsorPlan={sponsorPlan}
+              unlockedCreatorIds={unlockedCreatorIds}
+              userKits={userKits}
+              notificationEmail={notificationEmail}
+              emailAlertsEnabled={emailAlertsEnabled}
+              savingAlerts={savingAlerts}
+              onSaveAlertPreferences={handleSaveAlertPreferences}
+              onSignIn={handleSignIn}
+              onOpenStudio={() => {
+                setActiveTab('studio');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenSponsors={() => {
+                setActiveTab('sponsors');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenPricing={(side) => {
+                setPricingTab(side);
+                navigateToHomeSection('pricing');
+              }}
+            />
+          </Suspense>
         )}
       </main>
 
@@ -1775,20 +1841,28 @@ export default function App() {
         unreadInquiriesCount={unreadInquiriesCount}
       />
 
-      <CheckoutPendingModal
-        plan={pendingCheckout}
-        user={user}
-        currentPlanKey={pendingCheckout?.side === 'Creator' ? activePlan : sponsorPlan}
-        onSignIn={handleSignIn}
-        onPaymentVerified={handlePaymentVerified}
-        onClose={() => setPendingCheckout(null)}
-      />
+      {pendingCheckout && (
+        <Suspense fallback={null}>
+          <CheckoutPendingModal
+            plan={pendingCheckout}
+            user={user}
+            currentPlanKey={pendingCheckout?.side === 'Creator' ? activePlan : sponsorPlan}
+            onSignIn={handleSignIn}
+            onPaymentVerified={handlePaymentVerified}
+            onClose={() => setPendingCheckout(null)}
+          />
+        </Suspense>
+      )}
 
-      <LegalModal
-        docType={legalDoc}
-        onSelectDoc={setLegalDoc}
-        onClose={() => setLegalDoc(null)}
-      />
+      {legalDoc && (
+        <Suspense fallback={null}>
+          <LegalModal
+            docType={legalDoc}
+            onSelectDoc={setLegalDoc}
+            onClose={() => setLegalDoc(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
