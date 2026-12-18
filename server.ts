@@ -1157,7 +1157,19 @@ async function startServer() {
     }
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  app.set('trust proxy', 1);
+
+  app.get(['/healthz', '/api/health'], (_req, res) => {
+    res.status(200).json({ ok: true, uptime: Math.round(process.uptime()) });
+  });
+
+  const isProductionMode =
+    process.env.NODE_ENV === 'production' ||
+    Boolean(process.env.RENDER) ||
+    Boolean(process.env.RENDER_EXTERNAL_HOSTNAME) ||
+    process.env.npm_lifecycle_event === 'start';
+
+  if (!isProductionMode) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1166,15 +1178,60 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+    const indexHtmlPath = path.join(distDir, 'index.html');
+    if (fs.existsSync(indexHtmlPath)) {
+      app.use(
+        express.static(distDir, {
+          maxAge: '1h',
+          index: false,
+        })
+      );
+      app.get('*', (req, res) => {
+        if (req.path.startsWith('/api/')) {
+          return res.status(404).json({ error: 'API route not found.' });
+        }
+        return res.sendFile(indexHtmlPath);
+      });
+    } else {
+      console.error(
+        `Missing production build at ${indexHtmlPath}. Ensure Build Command runs "npm install && npm run build".`
+      );
+      app.get('*', (_req, res) => {
+        res
+          .status(503)
+          .type('html')
+          .send(
+            '<!doctype html><html><head><title>SponsorKit — Build Missing</title></head><body style="font-family:sans-serif;padding:2rem;line-height:1.5;"><h1>SponsorKit build not found</h1><p>Set your Render Build Command to <code>npm install &amp;&amp; npm run build</code> and Start Command to <code>npm start</code>, then redeploy.</p></body></html>'
+          );
+      });
+    }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`SponsorKit server running on http://0.0.0.0:${PORT}`);
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(
+      `SponsorKit server running on http://0.0.0.0:${PORT} (mode=${isProductionMode ? 'production' : 'development'}, node=${process.version})`
+    );
+  });
+
+  // Render's load balancer requires keepAliveTimeout/headersTimeout higher than its idle timeout
+  // to prevent intermittent 502 Bad Gateway responses on reused sockets.
+  server.keepAliveTimeout = 120_000;
+  server.headersTimeout = 125_000;
+
+  process.on('SIGTERM', () => {
+    console.log('SIGTERM received, closing server gracefully...');
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 10_000).unref();
   });
 }
 
-startServer();
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
+});
+
+startServer().catch((err) => {
+  console.error('Failed to start SponsorKit server:', err);
+  process.exit(1);
+});
