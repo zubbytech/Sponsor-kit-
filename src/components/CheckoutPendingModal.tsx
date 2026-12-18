@@ -187,13 +187,14 @@ export function CheckoutPendingModal({
     setStage('initializing');
     try {
       const idToken = await user.getIdToken();
+      const fallbackEmail = user.email || user.providerData?.[0]?.email || '';
       const resp = await fetch('/api/paystack/initialize', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
-        body: JSON.stringify({ planKey: plan.planKey }),
+        body: JSON.stringify({ planKey: plan.planKey, email: fallbackEmail }),
       });
 
       const data = (await resp.json()) as Partial<PaystackInitSession> & { error?: string };
@@ -399,7 +400,7 @@ export function CheckoutPendingModal({
                   <div className="flex justify-between gap-2">
                     <span>Account</span>
                     <span className="font-medium text-zinc-900 dark:text-zinc-100 truncate max-w-[220px]">
-                      {user.email}
+                      {user.email || user.providerData?.[0]?.email || user.displayName || 'Google Account'}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">

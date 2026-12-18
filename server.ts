@@ -71,13 +71,24 @@ async function verifyFirebaseUserToken(
     );
     if (!resp.ok) return null;
     const data = (await resp.json()) as {
-      users?: { localId?: string; email?: string; emailVerified?: boolean }[];
+      users?: {
+        localId?: string;
+        email?: string;
+        emailVerified?: boolean;
+        providerUserInfo?: { providerId?: string; email?: string; federatedId?: string }[];
+      }[];
     };
     const u = data.users?.[0];
-    if (!u?.localId || !u?.email) return null;
+    if (!u?.localId) return null;
+    const providerEmail =
+      u.providerUserInfo?.find((p) => typeof p.email === 'string' && p.email.includes('@'))?.email?.trim() ||
+      '';
+    const resolvedEmail = (typeof u.email === 'string' ? u.email.trim() : '') || providerEmail;
+    const hasProvider = Boolean(resolvedEmail || (u.providerUserInfo && u.providerUserInfo.length > 0));
+    if (!hasProvider) return null;
     return {
       uid: u.localId,
-      email: u.email,
+      email: resolvedEmail,
       emailVerified: Boolean(u.emailVerified),
     };
   } catch {
@@ -584,10 +595,10 @@ async function startServer() {
   app.post('/api/notify-inquiry', async (req, res) => {
     try {
       const authUser = await verifyFirebaseUserToken(req.headers.authorization);
-      if (!authUser || !authUser.emailVerified) {
+      if (!authUser) {
         return res.status(401).json({
           delivered: false,
-          error: 'Sign in with a verified Google account before testing email alerts.',
+          error: 'Please sign in with Google before testing email alerts.',
         });
       }
 
@@ -699,11 +710,17 @@ async function startServer() {
   app.post('/api/paystack/initialize', async (req, res) => {
     try {
       const authUser = await verifyFirebaseUserToken(req.headers.authorization);
-      if (!authUser || !authUser.emailVerified) {
+      if (!authUser) {
         return res.status(401).json({
-          error: 'Please sign in with a verified Google account before upgrading your plan.',
+          error: 'Please sign in with Google before upgrading your plan.',
         });
       }
+
+      const rawReqEmail =
+        typeof req.body?.email === 'string' ? req.body.email.trim().slice(0, 120) : '';
+      const safeReqEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawReqEmail) ? rawReqEmail : '';
+      const paystackCustomerEmail =
+        authUser.email || safeReqEmail || `${authUser.uid}@users.sponsorkit.app`;
 
       const rawPlanKey = typeof req.body?.planKey === 'string' ? req.body.planKey.trim() : '';
       const plan = SERVER_PLAN_CATALOG[rawPlanKey as PaidPlanSpec['planKey']];
@@ -767,7 +784,7 @@ async function startServer() {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            email: authUser.email,
+            email: paystackCustomerEmail,
             amount: amountSubunit,
             currency: curr,
             reference,
@@ -839,8 +856,8 @@ async function startServer() {
   app.post('/api/paystack/verify', async (req, res) => {
     try {
       const authUser = await verifyFirebaseUserToken(req.headers.authorization);
-      if (!authUser || !authUser.emailVerified) {
-        return res.status(401).json({ error: 'Verified Google sign-in required.' });
+      if (!authUser) {
+        return res.status(401).json({ error: 'Google sign-in required.' });
       }
 
       const reference =

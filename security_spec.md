@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. **MediaKit Ownership**: Every `mediaKits/{kitId}` document must have an `ownerId` equal to `request.auth.uid` on creation, and `ownerId` is immutable on update.
-2. **Verified Creator Writes**: Creating, updating, or deleting a `MediaKit`, `SponsorCampaign`, or `CampaignApplication` requires an authenticated user with `request.auth.token.email_verified == true`.
+2. **Authenticated Creator Writes**: Creating, updating, or deleting a `MediaKit`, `SponsorCampaign`, or `CampaignApplication` requires an authenticated Firebase user (`request.auth != null && request.auth.uid is string`).
 3. **Public Kit Isolation**: Unpublished kits (`isPublished == false`) are strictly readable only by their `ownerId`. Only published kits (`isPublished == true`) are publicly viewable.
 4. **Inquiry Parent Integrity**: A `SponsorInquiry` in `/mediaKits/{kitId}/inquiries/{inquiryId}` can only be created if the parent `mediaKits/{kitId}` document exists and has `isPublished == true`, and `incoming().kitId == kitId`.
 5. **PII Protection**: `UserProfile` (`notificationEmail`, `unlockedCreatorIds`) is readable and writable strictly by `request.auth.uid == userId`. `SponsorInquiry` documents contain brand contact emails and budgets; therefore `get`, `list`, `update`, and `delete` on inquiries are restricted exclusively to the parent `MediaKit`'s `ownerId`.
