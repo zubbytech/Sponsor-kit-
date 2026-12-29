@@ -60,6 +60,9 @@ import type {
 } from './components/CheckoutPendingModal';
 import type { LegalDocType } from './components/LegalModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { WelcomeSlideshow, hasSeenWelcome } from './components/WelcomeSlideshow';
+import { CountUp, Reveal } from './hooks/useReveal';
+import { ANIMATION_SKILLS } from './data/skills';
 import { ArrowRight, ExternalLink, Lock, LockOpen, Menu } from 'lucide-react';
 
 const CreatorStudio = lazy(() =>
@@ -163,6 +166,16 @@ export default function App() {
   const [routeTargetLabel, setRouteTargetLabel] = useState('');
   const [templateToClone, setTemplateToClone] = useState<MediaKitData | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  // Welcome slideshow: first visit only, never for signed-in users,
+  // and never a sign-in wall — it is always skippable.
+  useEffect(() => {
+    if (authReady && !user && !hasSeenWelcome()) {
+      setShowWelcome(true);
+    }
+    if (user) setShowWelcome(false);
+  }, [authReady, user]);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -961,6 +974,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors flex flex-col">
+      {showWelcome && (
+        <WelcomeSlideshow onSignIn={handleSignIn} onClose={() => setShowWelcome(false)} />
+      )}
       {/* Top Bar Contract: Static on mobile (<=15% sticky budget), 3-zone sticky bar on desktop */}
       <header className="no-print border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm relative md:sticky md:top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-4 md:gap-8">
@@ -1187,7 +1203,7 @@ export default function App() {
                     Studio Proof Gallery
                   </p>
                   <p className="font-mono-tabular text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-                    Up to 3 Tabs
+                    Up to <CountUp value={3} /> Tabs
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Geo, Age &amp; Reach screenshots
@@ -1198,7 +1214,7 @@ export default function App() {
                     Deal Commission
                   </p>
                   <p className="font-mono-tabular text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-                    0% Fee
+                    <CountUp value={0} suffix="%" /> Fee
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Creators keep 100% of deal payouts
@@ -1209,7 +1225,7 @@ export default function App() {
                     Sponsor Catalog
                   </p>
                   <p className="font-mono-tabular text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-                    {directoryChannels.length} Live
+                    <CountUp value={directoryChannels.length} /> Live
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Vetted channels &amp; verified owners
@@ -1218,7 +1234,23 @@ export default function App() {
               </div>
             </section>
 
+            {/* Skill thumbnail marquee */}
+            <div className="marquee marquee-mask overflow-hidden border-t border-zinc-200 dark:border-zinc-800 py-5" aria-hidden="true">
+              <div className="marquee-track gap-4 pr-4">
+                {[...ANIMATION_SKILLS.slice(0, 12), ...ANIMATION_SKILLS.slice(0, 12)].map((skill, i) => (
+                  <img
+                    key={`${skill.id}-${i}`}
+                    src={skill.thumbnail}
+                    alt=""
+                    loading="lazy"
+                    className="h-20 sm:h-24 aspect-video object-cover rounded-xl saturate-[0.9] ring-1 ring-black/10 shrink-0"
+                  />
+                ))}
+              </div>
+            </div>
+
             {/* Interactive Rate Calculator */}
+            <Reveal>
             <RateCalculator
               avgViewsLast10={calcAvgViews}
               niche={calcNiche}
@@ -1233,8 +1265,10 @@ export default function App() {
               onApplyToKit={handleApplyCalculatorToKit}
               appliedRecently={appliedRecently}
             />
+            </Reveal>
 
             {/* Featured Sponsor Directory Preview */}
+            <Reveal as="section">
             <section
               id="showcase"
               className="py-12 sm:py-16 border-t border-zinc-200 dark:border-zinc-800"
@@ -1386,11 +1420,15 @@ export default function App() {
                 </div>
               </div>
             </section>
+            </Reveal>
 
             {/* Daily Skill Drop */}
+            <Reveal>
             <Suspense fallback={null}>
               <DailySkillDrop
                 variant="home"
+                isSignedIn={Boolean(user)}
+                onSignIn={handleSignIn}
                 onOpenLibrary={() => {
                   setActiveTab('library');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1398,8 +1436,10 @@ export default function App() {
                 onOpenPricing={() => navigateToHomeSection('pricing')}
               />
             </Suspense>
+            </Reveal>
 
             {/* Animation Skill Library Teaser */}
+            <Reveal>
             <Suspense fallback={null}>
               <AnimationLibraryTeaser
                 onOpenLibrary={() => {
@@ -1408,8 +1448,10 @@ export default function App() {
                 }}
               />
             </Suspense>
+            </Reveal>
 
             {/* Dual-Sided Pricing Section: Creator Plans ($0/$5/$10) & Sponsor Plans ($0/$9/$19/$29) */}
+            <Reveal as="section">
             <section
               id="pricing"
               className="py-12 sm:py-16 border-t border-zinc-200 dark:border-zinc-800"
@@ -1728,6 +1770,7 @@ export default function App() {
                 )}
               </div>
             </section>
+            </Reveal>
           </>
         )}
 
@@ -1735,6 +1778,8 @@ export default function App() {
         {activeTab === 'library' && (
           <Suspense fallback={<LazyViewFallback />}>
             <AnimationLibrary
+              isSignedIn={Boolean(user)}
+              onSignIn={handleSignIn}
               onOpenPricing={() => {
                 setPricingTab('creators');
                 navigateToHomeSection('pricing');
