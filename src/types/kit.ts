@@ -138,7 +138,7 @@ export const PLAN_DETAILS: Record<PlanTier, PlanSpec> = {
   },
   pro: {
     id: 'pro',
-    name: 'Studio Pro',
+    name: 'Creator Pro',
     priceMonthly: 10,
     audience: 'For full-time creators & talent teams',
     summary: 'Unlimited media kits, custom domain mapping, priority sponsor inbox pipeline, and multi-channel presets.',
