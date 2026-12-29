@@ -112,19 +112,19 @@ function SkillLinks({ skill, compact = false }: { skill: AnimationSkill; compact
         href={skill.videoUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`flex-1 inline-flex items-center justify-center gap-1.5 font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-zinc-500 transition-colors ${size}`}
+        className={`flex-1 inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-zinc-500 transition-colors ${size}`}
       >
         <Play className="w-3.5 h-3.5 shrink-0" />
-        <span>Watch tutorial</span>
+        <span>Watch</span>
       </a>
       <a
         href={skill.skillUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`flex-1 inline-flex items-center justify-center gap-1.5 font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-500 transition-colors ${size}`}
+        className={`flex-1 inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap rounded-lg bg-rose-600 text-white hover:bg-rose-500 transition-colors ${size}`}
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
-        <span>Get the skill</span>
+        <span>Get skill</span>
       </a>
     </div>
   );
@@ -213,21 +213,22 @@ export function DailySkillDrop({
         </div>
       </div>
 
-      <article className="bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl overflow-hidden grid md:grid-cols-2">
-        <a href={today.videoUrl} target="_blank" rel="noopener noreferrer" className="block">
+      <article className="bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl overflow-hidden grid md:grid-cols-[1.1fr_1fr]">
+        <a href={today.videoUrl} target="_blank" rel="noopener noreferrer" className="relative block bg-zinc-200 dark:bg-zinc-800">
           <img
             src={today.thumbnail}
             alt={today.title}
             loading="lazy"
-            className="w-full h-full aspect-video md:aspect-auto object-cover"
+            className="w-full aspect-video md:h-full md:aspect-auto object-cover saturate-[0.9]"
           />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
         </a>
-        <div className="p-5 sm:p-7 flex flex-col gap-3">
+        <div className="p-5 sm:p-7 flex flex-col justify-center gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400">
               {today.category}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-300">
               <CalendarDays className="w-3.5 h-3.5" />
               {todayLabel}
             </span>
@@ -239,7 +240,7 @@ export function DailySkillDrop({
             by {today.channel} — watch the tutorial, then get the skill from the creator's own
             link.
           </p>
-          <div className="mt-auto pt-2 flex flex-col gap-3">
+          <div className="pt-1 flex flex-col gap-3">
             <SkillLinks skill={today} />
             {variant === 'home' && onOpenLibrary && (
               <button
@@ -264,27 +265,28 @@ export function DailySkillDrop({
             key={dayNumber}
             className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
           >
-            <a href={skill.videoUrl} target="_blank" rel="noopener noreferrer" className="block">
+            <a href={skill.videoUrl} target="_blank" rel="noopener noreferrer" className="relative block bg-zinc-200 dark:bg-zinc-800">
               <img
                 src={skill.thumbnail}
                 alt={skill.title}
                 loading="lazy"
-                className="w-full aspect-video object-cover"
+                className="w-full aspect-video object-cover saturate-[0.85]"
               />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10 bg-gradient-to-t from-black/15 to-transparent" />
             </a>
             <div className="p-4 flex flex-col gap-2 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400">
                   {skill.category}
                 </span>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                <span className="text-[11px] text-zinc-600 dark:text-zinc-300">
                   {date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                 </span>
               </div>
               <h4 className="text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-50 line-clamp-2">
                 {skill.title}
               </h4>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+              <p className="text-[11px] text-zinc-600 dark:text-zinc-300 truncate">
                 by {skill.channel}
               </p>
               <div className="mt-auto pt-2">

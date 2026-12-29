@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import heroStudioImg from '../assets/images/hero_creator_studio_1797420672995.jpg';
+import financeCreatorImg from '../assets/images/slide_finance_creator_1797428406324.jpg';
+import designCreatorImg from '../assets/images/slide_design_creator_1797428407951.jpg';
+import scienceCreatorImg from '../assets/images/slide_science_creator_1797428407431.jpg';
 
 interface CreatorSlide {
   image: string;
@@ -14,7 +18,7 @@ interface CreatorSlide {
 
 const CREATOR_SLIDES: CreatorSlide[] = [
   {
-    image: '/src/assets/images/hero_creator_studio_1797420672995.jpg',
+    image: heroStudioImg,
     alt: 'Tech and software YouTube creator filming inside an acoustic wood studio',
     creatorName: 'Daniel Mercer Lab',
     niche: 'Tech & Software',
@@ -24,7 +28,7 @@ const CREATOR_SLIDES: CreatorSlide[] = [
     earningUsd: '$3,675',
   },
   {
-    image: '/src/assets/images/slide_finance_creator_1797428406324.jpg',
+    image: financeCreatorImg,
     alt: 'Personal finance YouTube host recording market analysis with dual studio lights',
     creatorName: 'Ledger & Yield',
     niche: 'Personal Finance',
@@ -34,7 +38,7 @@ const CREATOR_SLIDES: CreatorSlide[] = [
     earningUsd: '$5,250',
   },
   {
-    image: '/src/assets/images/slide_design_creator_1797428407951.jpg',
+    image: designCreatorImg,
     alt: 'Design and productivity creator filming an overhead desk workflow tutorial',
     creatorName: 'Claire Vance Studio',
     niche: 'Design & Productivity',
@@ -44,7 +48,7 @@ const CREATOR_SLIDES: CreatorSlide[] = [
     earningUsd: '$3,450',
   },
   {
-    image: '/src/assets/images/slide_science_creator_1797428407431.jpg',
+    image: scienceCreatorImg,
     alt: 'Education and science creator presenting physics experiments in a maker lab',
     creatorName: 'Applied Curiosity',
     niche: 'Education & Science',
@@ -108,7 +112,7 @@ export function CreatorHeroSlideshow() {
       onBlur={() => setPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative h-full min-h-[260px] sm:min-h-[360px] lg:min-h-[390px] rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-900 select-none"
+      className="relative h-full min-h-[260px] sm:min-h-[360px] lg:min-h-[390px] rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-200 dark:bg-zinc-800 select-none"
       aria-roledescription="carousel"
       aria-label="Creator earnings and platform features slideshow"
     >
@@ -127,7 +131,7 @@ export function CreatorHeroSlideshow() {
       ))}
 
       {/* Scrim for guaranteed 4.5:1+ white text contrast */}
-      <div className="relative z-10 h-full min-h-[260px] sm:min-h-[360px] lg:min-h-[390px] bg-gradient-to-t from-black/90 via-black/45 to-black/25 flex flex-col justify-between p-4 sm:p-7">
+      <div className="relative z-10 h-full min-h-[260px] sm:min-h-[360px] lg:min-h-[390px] bg-gradient-to-t from-black/95 via-black/55 to-black/30 flex flex-col justify-between p-4 sm:p-7">
         {/* Top Row: Slide progress bars & Prev/Next controls */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 flex-1 max-w-[170px]" role="tablist" aria-label="Choose creator slide">
@@ -175,7 +179,7 @@ export function CreatorHeroSlideshow() {
         {/* Bottom Row: Creator Identity, Feature & Earning Quote */}
         <div className="flex items-end justify-between gap-3 sm:gap-4 text-white pt-12 sm:pt-16">
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-rose-300 font-medium truncate">
+            <p className="inline-block max-w-full text-xs text-rose-200 font-medium truncate bg-black/55 rounded-md px-2 py-1">
               {current.featureOffered}
             </p>
             <p className="text-xs text-zinc-300 mt-1 truncate">
