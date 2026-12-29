@@ -85,10 +85,15 @@ export function CountUp({
   className?: string;
 }) {
   const { ref, revealed } = useReveal<HTMLSpanElement>();
-  const [display, setDisplay] = useState(0);
+  // Small totals (e.g. "Up to 3 Tabs") show their real value immediately;
+  // counting through 0/1/2 reads as wrong data.
+  const [display, setDisplay] = useState(value <= 10 ? value : 0);
 
   useEffect(() => {
-    if (!revealed) return;
+    if (!revealed || value <= 10) {
+      setDisplay(value);
+      return;
+    }
     if (prefersReducedMotion()) {
       setDisplay(value);
       return;
