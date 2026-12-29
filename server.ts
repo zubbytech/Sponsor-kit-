@@ -1182,14 +1182,24 @@ async function startServer() {
     if (fs.existsSync(indexHtmlPath)) {
       app.use(
         express.static(distDir, {
-          maxAge: '1h',
           index: false,
+          setHeaders: (res, filePath) => {
+            if (filePath.endsWith('index.html')) {
+              res.setHeader('Cache-Control', 'no-cache');
+            } else if (/\/assets\//.test(filePath)) {
+              // Hashed build assets never change at the same URL.
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else {
+              res.setHeader('Cache-Control', 'public, max-age=3600');
+            }
+          },
         })
       );
       app.get('*', (req, res) => {
         if (req.path.startsWith('/api/')) {
           return res.status(404).json({ error: 'API route not found.' });
         }
+        res.setHeader('Cache-Control', 'no-cache');
         return res.sendFile(indexHtmlPath);
       });
     } else {
