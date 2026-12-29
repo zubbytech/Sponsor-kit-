@@ -63,38 +63,37 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { WelcomeSlideshow, hasSeenWelcome } from './components/WelcomeSlideshow';
 import { CountUp, Reveal } from './hooks/useReveal';
 import { ANIMATION_SKILLS } from './data/skills';
+import { recoverFromChunkError } from './chunkRecovery';
 import { ArrowRight, ExternalLink, Lock, LockOpen, Menu } from 'lucide-react';
 
-const CreatorStudio = lazy(() =>
-  import('./components/CreatorStudio').then((m) => ({ default: m.CreatorStudio }))
-);
-const PublicMediaKitView = lazy(() =>
-  import('./components/PublicMediaKitView').then((m) => ({ default: m.PublicMediaKitView }))
-);
-const ProfileAndPlanView = lazy(() =>
-  import('./components/ProfileAndPlanView').then((m) => ({ default: m.ProfileAndPlanView }))
-);
-const SponsorDirectory = lazy(() =>
-  import('./components/SponsorDirectory').then((m) => ({ default: m.SponsorDirectory }))
-);
-const CampaignBoard = lazy(() =>
-  import('./components/CampaignBoard').then((m) => ({ default: m.CampaignBoard }))
-);
-const CheckoutPendingModal = lazy(() =>
-  import('./components/CheckoutPendingModal').then((m) => ({ default: m.CheckoutPendingModal }))
-);
-const LegalModal = lazy(() =>
-  import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
-);
-const AnimationLibrary = lazy(() =>
-  import('./components/AnimationLibrary').then((m) => ({ default: m.AnimationLibrary }))
-);
-const AnimationLibraryTeaser = lazy(() =>
-  import('./components/AnimationLibrary').then((m) => ({ default: m.AnimationLibraryTeaser }))
-);
-const DailySkillDrop = lazy(() =>
-  import('./components/DailySkillDrop').then((m) => ({ default: m.DailySkillDrop }))
-);
+
+function lazyWithRecovery<M, K extends { [P in keyof M]: M[P] extends React.ComponentType<any> ? P : never }[keyof M]>(
+  loader: () => Promise<M>,
+  exportName: K
+): M[K] extends React.ComponentType<any> ? React.LazyExoticComponent<M[K]> : never {
+  return lazy(() =>
+    loader()
+      .then((m) => ({ default: m[exportName] as React.ComponentType<any> }))
+      .catch((error) => {
+        if (recoverFromChunkError(error)) {
+          // Reloading; keep Suspense pending instead of crashing.
+          return new Promise<{ default: React.ComponentType<any> }>(() => {});
+        }
+        throw error;
+      })
+  ) as unknown as M[K] extends React.ComponentType<any> ? React.LazyExoticComponent<M[K]> : never;
+}
+
+const CreatorStudio = lazyWithRecovery(() => import('./components/CreatorStudio'), 'CreatorStudio');
+const PublicMediaKitView = lazyWithRecovery(() => import('./components/PublicMediaKitView'), 'PublicMediaKitView');
+const ProfileAndPlanView = lazyWithRecovery(() => import('./components/ProfileAndPlanView'), 'ProfileAndPlanView');
+const SponsorDirectory = lazyWithRecovery(() => import('./components/SponsorDirectory'), 'SponsorDirectory');
+const CampaignBoard = lazyWithRecovery(() => import('./components/CampaignBoard'), 'CampaignBoard');
+const CheckoutPendingModal = lazyWithRecovery(() => import('./components/CheckoutPendingModal'), 'CheckoutPendingModal');
+const LegalModal = lazyWithRecovery(() => import('./components/LegalModal'), 'LegalModal');
+const AnimationLibrary = lazyWithRecovery(() => import('./components/AnimationLibrary'), 'AnimationLibrary');
+const AnimationLibraryTeaser = lazyWithRecovery(() => import('./components/AnimationLibrary'), 'AnimationLibraryTeaser');
+const DailySkillDrop = lazyWithRecovery(() => import('./components/DailySkillDrop'), 'DailySkillDrop');
 
 function LazyViewFallback() {
   return (
@@ -103,6 +102,65 @@ function LazyViewFallback() {
       <div className="h-56 w-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl animate-pulse" />
     </div>
   );
+}
+
+
+// --- Client routing (History API): real, shareable URLs per view ---
+const TAB_PATHS: Record<AppViewTab, string> = {
+  home: '/',
+  sponsors: '/sponsors',
+  campaigns: '/campaigns',
+  library: '/animation-library',
+  studio: '/studio',
+  inbox: '/inbox',
+  profile: '/profile',
+};
+const SECTION_PATHS: Record<string, string> = {
+  calculator: '/calculator',
+  pricing: '/pricing',
+};
+const LEGAL_PATHS: Record<string, LegalDocType> = {
+  '/terms': 'terms',
+  '/privacy': 'privacy',
+  '/refunds': 'refunds',
+  '/support': 'contact',
+};
+const LEGAL_PATH_FOR_DOC: Record<LegalDocType, string> = {
+  terms: '/terms',
+  privacy: '/privacy',
+  refunds: '/refunds',
+  contact: '/support',
+};
+const VIEW_TITLES: Record<string, string> = {
+  '/': 'SponsorKit — Live Media Kit & Rate Calculator for YouTubers',
+  '/sponsors': 'For Sponsors — SponsorKit',
+  '/campaigns': 'Campaigns — SponsorKit',
+  '/calculator': 'Sponsor Rate Calculator — SponsorKit',
+  '/animation-library': 'Animation Skill Library — 60 Free Skills | SponsorKit',
+  '/pricing': 'Pricing — SponsorKit',
+  '/studio': 'Media Kit Studio — SponsorKit',
+  '/inbox': 'Sponsor Inbox — SponsorKit',
+  '/profile': 'Profile & Plans — SponsorKit',
+  '/terms': 'Terms of Service — SponsorKit',
+  '/privacy': 'Privacy Policy — SponsorKit',
+  '/refunds': 'Refund Policy — SponsorKit',
+  '/support': 'Support — SponsorKit',
+};
+
+function parseRoute(pathname: string): {
+  tab: AppViewTab;
+  section: string | null;
+  legal: LegalDocType | null;
+} {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (LEGAL_PATHS[path]) return { tab: 'home', section: null, legal: LEGAL_PATHS[path] };
+  for (const [section, p] of Object.entries(SECTION_PATHS)) {
+    if (p === path) return { tab: 'home', section, legal: null };
+  }
+  for (const [tab, p] of Object.entries(TAB_PATHS)) {
+    if (p === path) return { tab: tab as AppViewTab, section: null, legal: null };
+  }
+  return { tab: 'home', section: null, legal: null };
 }
 
 const ORDERED_PLANS: PlanTier[] = ['free', 'plus', 'pro'];
@@ -132,7 +190,8 @@ export default function App() {
 
   // Top-right drawer & tabbed workspace navigation
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<AppViewTab>('home');
+  const [activeTab, setActiveTabState] = useState<AppViewTab>(() => parseRoute(window.location.pathname).tab);
+  const [homeSection, setHomeSection] = useState<string | null>(() => parseRoute(window.location.pathname).section);
   const [activePlan, setActivePlan] = useState<PlanTier>('free');
   const [sponsorPlan, setSponsorPlan] = useState<SponsorPlanTier>('sponsor_free');
   const [unlockedCreatorIds, setUnlockedCreatorIds] = useState<string[]>([]);
@@ -145,7 +204,60 @@ export default function App() {
 
   // Checkout & Legal modals
   const [pendingCheckout, setPendingCheckout] = useState<PendingPlanSelection | null>(null);
-  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
+  const [legalDoc, setLegalDocState] = useState<LegalDocType | null>(() => parseRoute(window.location.pathname).legal);
+
+
+  const pushPath = (path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    document.title = VIEW_TITLES[path] || VIEW_TITLES['/'];
+  };
+  const setActiveTab = (tab: AppViewTab) => {
+    setActiveTabState(tab);
+    setHomeSection(null);
+    setLegalDocState(null);
+    if (!new URLSearchParams(window.location.search).has('kit')) {
+      pushPath(TAB_PATHS[tab]);
+    }
+  };
+  const openLegalDoc = (doc: LegalDocType) => {
+    setLegalDocState(doc);
+    pushPath(LEGAL_PATH_FOR_DOC[doc]);
+  };
+  const closeLegalDoc = () => {
+    setLegalDocState(null);
+    pushPath(homeSection ? SECTION_PATHS[homeSection] : TAB_PATHS[activeTab]);
+  };
+
+  // Back/forward buttons + initial deep-link scroll/title
+  useEffect(() => {
+    document.title = VIEW_TITLES[window.location.pathname.replace(/\/+$/, '') || '/'] || VIEW_TITLES['/'];
+    const initial = parseRoute(window.location.pathname);
+    if (initial.section) {
+      setTimeout(() => {
+        document.getElementById(initial.section!)?.scrollIntoView({ block: 'start' });
+      }, 350);
+    }
+    const onPop = () => {
+      const route = parseRoute(window.location.pathname);
+      setActiveTabState(route.tab);
+      setHomeSection(route.section);
+      setLegalDocState(route.legal);
+      document.title =
+        VIEW_TITLES[window.location.pathname.replace(/\/+$/, '') || '/'] || VIEW_TITLES['/'];
+      if (route.section) {
+        setTimeout(() => {
+          document.getElementById(route.section!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      } else if (!route.legal) {
+        window.scrollTo({ top: 0 });
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Calculator shared state (zero-latency interactive defaults)
   const [calcAvgViews, setCalcAvgViews] = useState(65000);
@@ -762,7 +874,10 @@ export default function App() {
 
   const navigateToHomeSection = (sectionId?: string) => {
     setActivePublicKit(null);
-    setActiveTab('home');
+    setActiveTabState('home');
+    setLegalDocState(null);
+    setHomeSection(sectionId || null);
+    pushPath(sectionId ? SECTION_PATHS[sectionId] || '/' : '/');
     if (!sectionId) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -1936,28 +2051,28 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setLegalDoc('terms')}
+              onClick={() => openLegalDoc('terms')}
               className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
             >
               Terms
             </button>
             <button
               type="button"
-              onClick={() => setLegalDoc('privacy')}
+              onClick={() => openLegalDoc('privacy')}
               className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
             >
               Privacy
             </button>
             <button
               type="button"
-              onClick={() => setLegalDoc('refunds')}
+              onClick={() => openLegalDoc('refunds')}
               className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
             >
               Refunds
             </button>
             <button
               type="button"
-              onClick={() => setLegalDoc('contact')}
+              onClick={() => openLegalDoc('contact')}
               className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
             >
               Support (support@sponsorkit.app)
@@ -1992,8 +2107,8 @@ export default function App() {
         <Suspense fallback={null}>
           <LegalModal
             docType={legalDoc}
-            onSelectDoc={setLegalDoc}
-            onClose={() => setLegalDoc(null)}
+            onSelectDoc={openLegalDoc}
+            onClose={closeLegalDoc}
           />
         </Suspense>
       )}

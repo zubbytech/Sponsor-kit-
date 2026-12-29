@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
+import { installChunkRecovery } from './chunkRecovery.ts';
+
+installChunkRecovery();
 
 // Safari < 15.4 compatibility guards for bundled SDKs (e.g. Firebase)
 if (typeof Object.hasOwn !== 'function') {
