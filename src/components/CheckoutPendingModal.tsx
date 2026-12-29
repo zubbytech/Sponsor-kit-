@@ -87,6 +87,12 @@ export function CheckoutPendingModal({
     setInitSession(null);
     setErrorMsg(null);
     setSuccessReceipt(null);
+    if (!user) {
+      // Signed out: show the sign-in prompt immediately; no Paystack
+      // status spinner behind it.
+      setStatusLoading(false);
+      return;
+    }
     setStatusLoading(true);
 
     let cancelled = false;
@@ -112,7 +118,7 @@ export function CheckoutPendingModal({
     return () => {
       cancelled = true;
     };
-  }, [plan?.planKey]);
+  }, [plan?.planKey, user]);
 
   useEffect(() => {
     if (!plan) return;
@@ -330,12 +336,7 @@ export function CheckoutPendingModal({
               </p>
             </div>
 
-            {statusLoading ? (
-              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center gap-2.5 text-xs text-zinc-600 dark:text-zinc-400">
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                <span>Checking Paystack payment status...</span>
-              </div>
-            ) : !user ? (
+            {!user ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   Sign in with Google first so your Paystack payment receipt and {plan.name} allowance are linked directly to your account.
@@ -349,6 +350,11 @@ export function CheckoutPendingModal({
                 >
                   Sign In with Google to Pay ${plan.priceMonthly}/mo
                 </button>
+              </div>
+            ) : statusLoading ? (
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center gap-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Checking Paystack payment status...</span>
               </div>
             ) : !paystackStatus?.configured || paystackStatus.keyIssue ? (
               <div className="space-y-4">

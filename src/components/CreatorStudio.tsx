@@ -134,11 +134,11 @@ function buildDefaultDraft(ownerId: string, template?: MediaKitData | null): Med
   return {
     id: freshId,
     ownerId,
-    slug: 'my-channel-kit',
-    channelName: 'Your Channel Name',
-    channelHandle: '@yourchannel',
+    slug: '',
+    channelName: '',
+    channelHandle: '',
     niche: 'Tech & Software',
-    bio: 'In-depth tutorials, honest reviews, and practical gear workflows for creators and builders.',
+    bio: '',
     avatarPreset: 'tech',
     avatarUrl: '',
     subscribers: 85000,
@@ -358,6 +358,19 @@ export function CreatorStudio({
     if (rawDomainInput && !isValidCustomDomain(rawDomainInput)) {
       setStatusError(
         'Enter a valid custom domain or subdomain (for example, sponsors.yourchannel.com), without localhost or .run.app.'
+      );
+      return;
+    }
+
+    if (
+      draft.isPublished &&
+      (!draft.channelName.trim() ||
+        draft.channelName.trim() === 'Your Channel Name' ||
+        !draft.channelHandle.trim() ||
+        draft.channelHandle.trim() === '@yourchannel')
+    ) {
+      setStatusError(
+        'Add your real channel name and YouTube handle before publishing — placeholder text cannot go live.'
       );
       return;
     }
@@ -1033,6 +1046,7 @@ export function CreatorStudio({
                         required
                         maxLength={80}
                         value={draft.channelName}
+                        placeholder="Your Channel Name"
                         onChange={(e) => setDraft({ ...draft, channelName: e.target.value })}
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-rose-500"
                       />
@@ -1046,6 +1060,7 @@ export function CreatorStudio({
                         required
                         maxLength={64}
                         value={draft.channelHandle}
+                        placeholder="@yourchannel"
                         onChange={(e) =>
                           setDraft({
                             ...draft,
@@ -1116,6 +1131,7 @@ export function CreatorStudio({
                       minLength={10}
                       maxLength={500}
                       value={draft.bio}
+                      placeholder="In-depth tutorials, honest reviews, and practical gear workflows for creators and builders."
                       onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
                       className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-rose-500"
                     />

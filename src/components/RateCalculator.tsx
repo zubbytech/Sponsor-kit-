@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CHANNEL_NICHES,
   ChannelNiche,
@@ -55,6 +55,13 @@ export function RateCalculator({
   );
 
   const benchmark = NICHE_BENCHMARKS[niche];
+  const [scanFailed, setScanFailed] = useState(false);
+  // Slider range grows with scanned channels so big channels are not
+  // flagged invalid or pinned past the end of the slider.
+  const sliderMax =
+    [500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000].find(
+      (tier) => avgViewsLast10 <= tier
+    ) ?? 10_000_000;
 
   return (
     <section
@@ -80,7 +87,9 @@ export function RateCalculator({
         <div className="mb-8">
           <YouTubeScannerBar
             compact
+            onScanError={() => setScanFailed(true)}
             onScanned={(data) => {
+              setScanFailed(false);
               onChange({
                 avgViewsLast10: data.avgViewsLast10,
                 niche: data.suggestedNiche,
@@ -88,6 +97,12 @@ export function RateCalculator({
               });
             }}
           />
+          {scanFailed && (
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-2.5" role="status">
+              That scan failed, so the rates below still show your previous values — they
+              have not been updated from the channel you just tried.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -144,11 +159,11 @@ export function RateCalculator({
                       id="calc-views"
                       type="number"
                       min={1000}
-                      max={5000000}
-                      step={1000}
+                      max={10000000}
+                      step={1}
                       value={avgViewsLast10}
                       onChange={(e) => {
-                        const val = Math.max(1000, Math.min(5000000, Number(e.target.value) || 1000));
+                        const val = Math.max(1000, Math.min(10000000, Number(e.target.value) || 1000)); setScanFailed(false);
                         onChange({ avgViewsLast10: val });
                       }}
                       className="w-28 min-h-[40px] px-2.5 py-1.5 text-right font-mono-tabular text-sm bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-md text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-rose-500"
@@ -158,18 +173,18 @@ export function RateCalculator({
                 <input
                   type="range"
                   min={5000}
-                  max={500000}
-                  step={2500}
-                  value={Math.min(500000, avgViewsLast10)}
+                  max={sliderMax}
+                  step={Math.max(2500, Math.round(sliderMax / 200))}
+                  value={Math.min(sliderMax, avgViewsLast10)}
                   onChange={(e) => onChange({ avgViewsLast10: Number(e.target.value) })}
                   className="w-full kit-slider bg-zinc-200 dark:bg-zinc-800"
                   aria-label="Average views slider"
                 />
                 <div className="flex justify-between text-xs font-mono-tabular text-zinc-400 mt-1.5">
                   <span>5K</span>
-                  <span>125K</span>
-                  <span>250K</span>
-                  <span>500K+</span>
+                  <span>{formatCompactNumber(Math.round(sliderMax / 4))}</span>
+                  <span>{formatCompactNumber(Math.round(sliderMax / 2))}</span>
+                  <span>{formatCompactNumber(sliderMax)}+</span>
                 </div>
               </div>
 

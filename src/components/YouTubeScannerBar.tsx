@@ -19,10 +19,11 @@ export interface ScannedYouTubeData {
 
 interface YouTubeScannerBarProps {
   onScanned: (data: ScannedYouTubeData) => void;
+  onScanError?: (message: string) => void;
   compact?: boolean;
 }
 
-export function YouTubeScannerBar({ onScanned, compact = false }: YouTubeScannerBarProps) {
+export function YouTubeScannerBar({ onScanned, onScanError, compact = false }: YouTubeScannerBarProps) {
   const [channelInput, setChannelInput] = useState('');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export function YouTubeScannerBar({ onScanned, compact = false }: YouTubeScanner
     const trimmed = channelInput.trim();
     if (!trimmed) {
       setError('Paste a YouTube channel link or @handle first.');
+      onScanError?.('Paste a YouTube channel link or @handle first.');
       return;
     }
 
@@ -49,7 +51,9 @@ export function YouTubeScannerBar({ onScanned, compact = false }: YouTubeScanner
 
       const payload = await resp.json();
       if (!resp.ok) {
-        setError(payload?.error || 'Could not scan that YouTube channel.');
+        const message = payload?.error || 'Could not scan that YouTube channel.';
+        setError(message);
+        onScanError?.(message);
         return;
       }
 
@@ -59,6 +63,7 @@ export function YouTubeScannerBar({ onScanned, compact = false }: YouTubeScanner
       );
     } catch {
       setError('Network error scanning YouTube. Please try again.');
+      onScanError?.('Network error scanning YouTube. Please try again.');
     } finally {
       setScanning(false);
     }

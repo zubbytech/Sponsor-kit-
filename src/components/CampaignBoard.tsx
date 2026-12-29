@@ -734,16 +734,14 @@ export function CampaignBoard({
         </div>
 
         {/* Campaigns Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="h-64 rounded-xl bg-zinc-200 dark:bg-zinc-800 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : allOpenCampaigns.length === 0 ? (
+        {/* Showcase briefs render immediately; live briefs merge in when
+            loaded, so there is no skeleton flash on fast loads. */}
+        {loading && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4" role="status">
+            Loading live campaign briefs…
+          </p>
+        )}
+        {allOpenCampaigns.length === 0 ? (
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center">
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
               No open campaigns match those filters
