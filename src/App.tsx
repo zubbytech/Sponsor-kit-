@@ -89,6 +89,9 @@ const AnimationLibrary = lazy(() =>
 const AnimationLibraryTeaser = lazy(() =>
   import('./components/AnimationLibrary').then((m) => ({ default: m.AnimationLibraryTeaser }))
 );
+const DailySkillDrop = lazy(() =>
+  import('./components/DailySkillDrop').then((m) => ({ default: m.DailySkillDrop }))
+);
 
 function LazyViewFallback() {
   return (
@@ -1367,6 +1370,18 @@ export default function App() {
               </div>
             </section>
 
+            {/* Daily Skill Drop */}
+            <Suspense fallback={null}>
+              <DailySkillDrop
+                variant="home"
+                onOpenLibrary={() => {
+                  setActiveTab('library');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenPricing={() => navigateToHomeSection('pricing')}
+              />
+            </Suspense>
+
             {/* Animation Skill Library Teaser */}
             <Suspense fallback={null}>
               <AnimationLibraryTeaser
@@ -1386,7 +1401,7 @@ export default function App() {
                 <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
                   <div className="inline-flex items-center gap-2 text-sm font-medium text-rose-600 dark:text-rose-400 mb-2">
                     <AnimatedCrownIcon className="w-4 h-4" />
-                    <span>04. Transparent Creator &amp; Sponsor Pricing</span>
+                    <span>05. Transparent Creator &amp; Sponsor Pricing</span>
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                     {pricingTab === 'creators'
