@@ -132,7 +132,7 @@ function BoltK({ className = '' }: { className?: string }) {
 function LogoIntroVisual() {
   const letters = 'Sponsor'.split('');
   return (
-    <div className="relative flex flex-col items-center justify-center px-5 pt-10 pb-2 sm:pt-14 overflow-hidden" aria-hidden="true">
+    <div className="relative flex h-full min-h-0 flex-col items-center justify-center px-5 pt-8 pb-1 sm:pt-14 sm:pb-2 overflow-hidden" aria-hidden="true">
       <span className="welcome-blob welcome-blob-a" />
       <span className="welcome-blob welcome-blob-b" />
       <span className="welcome-ring" style={delay(150)} />
@@ -142,11 +142,11 @@ function LogoIntroVisual() {
       <span className="welcome-spark welcome-spark-3" style={delay(1050)}>✦</span>
 
       <div className="welcome-logo-tile relative">
-        <SponsorKitLogo className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_18px_35px_rgba(225,29,72,0.35)]" />
+        <SponsorKitLogo className="w-[min(12dvh,7rem)] h-[min(12dvh,7rem)] sm:w-28 sm:h-28 drop-shadow-[0_18px_35px_rgba(225,29,72,0.35)]" />
         <span className="welcome-logo-shine" />
       </div>
 
-      <p className="mt-5 font-display font-bold tracking-tight whitespace-nowrap text-5xl sm:text-6xl leading-none text-zinc-900 dark:text-white">
+      <p className="mt-3 sm:mt-5 font-display font-bold tracking-tight whitespace-nowrap text-[clamp(2.25rem,7dvh,3.75rem)] sm:text-6xl leading-none text-zinc-900 dark:text-white">
         {letters.map((letter, i) => (
           <span key={i} className="welcome-letter" style={delay(450 + i * 70)}>
             {letter}
@@ -174,13 +174,13 @@ function RateCardVisual() {
     { label: 'Shorts mention', value: 650, bar: '34%' },
   ];
   return (
-    <div className="relative px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
+    <div className="relative flex h-full min-h-0 flex-col justify-center px-5 sm:px-10 pt-10 sm:pt-16" aria-hidden="true">
       <img
         src={heroStudioImg}
         alt=""
-        className="welcome-kenburns absolute inset-x-5 sm:inset-x-10 top-14 sm:top-16 h-52 sm:h-64 w-[calc(100%-2.5rem)] sm:w-[calc(100%-5rem)] object-cover rounded-2xl opacity-25 dark:opacity-20"
+        className="welcome-kenburns absolute inset-x-5 sm:inset-x-10 top-10 sm:top-16 h-[32dvh] max-h-52 sm:h-64 sm:max-h-none w-[calc(100%-2.5rem)] sm:w-[calc(100%-5rem)] object-cover rounded-2xl opacity-25 dark:opacity-20"
       />
-      <div className="welcome-card-in relative mx-auto max-w-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 shadow-xl p-4 sm:p-5" style={delay(150)}>
+      <div className="welcome-card-in relative mx-auto w-full max-w-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 shadow-xl p-3.5 sm:p-5" style={delay(150)}>
         <div className="flex items-center justify-between pr-12">
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Your live rate card
@@ -193,7 +193,7 @@ function RateCardVisual() {
         <p className="welcome-rise mt-1 text-sm text-zinc-600 dark:text-zinc-300" style={delay(350)}>
           From your last 10 uploads
         </p>
-        <div className="mt-4 space-y-3.5">
+        <div className="mt-3 sm:mt-4 space-y-2.5 sm:space-y-3.5">
           {rows.map((row, i) => (
             <div key={row.label} className="welcome-rise" style={delay(600 + i * 280)}>
               <div className="flex items-baseline justify-between gap-3">
@@ -223,20 +223,20 @@ function MatchingVisual() {
     { brand: 'Finance app', detail: 'Wants your niche', amount: '$1,850' },
   ];
   return (
-    <div className="relative px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
+    <div className="relative flex h-full min-h-0 flex-col justify-center px-5 sm:px-10 pt-10 sm:pt-16" aria-hidden="true">
       <div className="relative overflow-hidden rounded-2xl bg-zinc-200 dark:bg-zinc-800">
-        <img src={sponsorDeskImg} alt="" className="welcome-kenburns w-full h-52 sm:h-64 object-cover" />
+        <img src={sponsorDeskImg} alt="" className="welcome-kenburns w-full h-[27dvh] min-h-[120px] max-h-64 sm:h-64 sm:max-h-none object-cover" />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
         <span className="welcome-pop absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold px-3 py-1.5 shadow-lg" style={delay(450)}>
           <Handshake className="w-3.5 h-3.5" />
           New match
         </span>
       </div>
-      <div className="relative -mt-8 mx-auto max-w-sm space-y-2.5 px-1">
+      <div className="relative -mt-6 sm:-mt-8 mx-auto w-full max-w-sm space-y-2 sm:space-y-2.5 px-1">
         {matches.map((match, i) => (
           <div
             key={match.brand}
-            className="welcome-card-in flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg px-4 py-3"
+            className="welcome-card-in flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg px-4 py-2.5 sm:py-3"
             style={delay(700 + i * 350)}
           >
             <div className="min-w-0">
@@ -255,20 +255,20 @@ function MatchingVisual() {
 function SkillsVisual() {
   const thumbs = ANIMATION_SKILLS.slice(0, 8);
   return (
-    <div className="px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
-      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+    <div className="flex h-full min-h-0 flex-col justify-center px-5 sm:px-10 pt-10 sm:pt-16" aria-hidden="true">
+      <div className="grid w-full grid-cols-4 gap-2 sm:gap-2.5">
         {thumbs.map((skill, i) => (
           <img
             key={skill.thumbnail}
             src={skill.thumbnail}
             alt=""
             loading="lazy"
-            className="welcome-thumb w-full h-16 sm:h-24 object-cover rounded-xl saturate-[0.9] ring-1 ring-black/10 bg-zinc-200 dark:bg-zinc-800"
+            className="welcome-thumb w-full h-[12.5dvh] min-h-[52px] max-h-24 sm:h-24 sm:max-h-none object-cover rounded-xl saturate-[0.9] ring-1 ring-black/10 bg-zinc-200 dark:bg-zinc-800"
             style={delay(200 + i * 110)}
           />
         ))}
       </div>
-      <p className="welcome-pop mt-4 text-center text-sm font-semibold text-zinc-700 dark:text-zinc-200" style={delay(1150)}>
+      <p className="welcome-pop mt-3 sm:mt-4 text-center text-[13px] sm:text-sm font-semibold text-zinc-700 dark:text-zinc-200" style={delay(1150)}>
         <span className="text-rose-600 dark:text-rose-400 text-xl font-bold">
           <CountUp to={ANIMATION_SKILLS.length} startDelay={1200} duration={900} />
         </span>{' '}
@@ -282,9 +282,9 @@ function SkillsVisual() {
 function DailyDropVisual() {
   const drop = ANIMATION_SKILLS[8] || ANIMATION_SKILLS[0];
   return (
-    <div className="px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
-      <div className="welcome-flip-in relative mx-auto max-w-md overflow-hidden rounded-2xl ring-1 ring-black/10 bg-zinc-200 dark:bg-zinc-800 shadow-xl" style={delay(150)}>
-        <img src={drop.thumbnail} alt="" loading="lazy" className="welcome-kenburns w-full h-44 sm:h-56 object-cover saturate-[0.9]" />
+    <div className="flex h-full min-h-0 flex-col justify-center px-5 sm:px-10 pt-10 sm:pt-16" aria-hidden="true">
+      <div className="welcome-flip-in relative mx-auto w-full max-w-md overflow-hidden rounded-2xl ring-1 ring-black/10 bg-zinc-200 dark:bg-zinc-800 shadow-xl" style={delay(150)}>
+        <img src={drop.thumbnail} alt="" loading="lazy" className="welcome-kenburns w-full h-[27dvh] min-h-[120px] max-h-56 sm:h-56 sm:max-h-none object-cover saturate-[0.9]" />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
         <span className="welcome-pop absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-zinc-950/80 text-white text-xs font-semibold px-3 py-1.5" style={delay(600)}>
           <Flame className="w-3.5 h-3.5 text-amber-400" />
@@ -294,8 +294,8 @@ function DailyDropVisual() {
           {drop.title}
         </p>
       </div>
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <span className="welcome-flame inline-flex items-center justify-center w-11 h-11 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
+      <div className="mt-3 sm:mt-5 flex items-center justify-center gap-3">
+        <span className="welcome-flame inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
           <Flame className="w-6 h-6" />
         </span>
         <div className="flex items-center gap-1.5">
@@ -422,11 +422,14 @@ export function WelcomeSlideshow({
     };
     window.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     dialogRef.current?.focus();
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
     };
   }, [dismiss, next, back]);
 
@@ -438,7 +441,7 @@ export function WelcomeSlideshow({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/70 backdrop-blur-sm p-3 sm:p-6 welcome-overlay"
+      className="fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center overflow-hidden bg-zinc-950/70 backdrop-blur-sm p-2 sm:p-6 welcome-overlay"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
@@ -451,7 +454,7 @@ export function WelcomeSlideshow({
         aria-modal="true"
         aria-label="Welcome to SponsorKit"
         data-testid="welcome-slideshow"
-        className="welcome-dialog relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto no-scrollbar rounded-3xl bg-[#faf9f7] dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xl outline-none"
+        className="welcome-dialog relative flex h-full max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#faf9f7] dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xl outline-none sm:h-auto sm:max-h-[92dvh]"
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0].clientX;
           setPaused(true);
@@ -500,47 +503,47 @@ export function WelcomeSlideshow({
           type="button"
           onClick={dismiss}
           aria-label="Close welcome slideshow"
-          className="absolute top-9 right-3 z-10 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 transition-colors cursor-pointer"
+          className="absolute top-8 right-2 sm:top-9 sm:right-3 z-10 inline-flex items-center justify-center min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div
           key={index}
-          className={`welcome-slide ${direction === 1 ? 'welcome-slide-next' : 'welcome-slide-prev'}`}
+          className={`welcome-slide flex min-h-0 flex-1 flex-col overflow-hidden ${direction === 1 ? 'welcome-slide-next' : 'welcome-slide-prev'}`}
           aria-live="polite"
         >
-          {slide.visual}
+          <div className="min-h-0 flex-1 overflow-hidden">{slide.visual}</div>
 
-          <div className="px-5 sm:px-10 pt-6 sm:pt-7 pb-2 text-center">
-            <p className="welcome-rise inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400" style={delay(150)}>
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose-50 dark:bg-rose-950/40">
+          <div className="shrink-0 px-5 sm:px-10 pt-3 sm:pt-7 pb-1 sm:pb-2 text-center">
+            <p className="welcome-rise inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400" style={delay(150)}>
+              <span className="inline-flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-rose-50 dark:bg-rose-950/40">
                 {slide.icon}
               </span>
               {slide.eyebrow}
             </p>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 text-balance">
+            <h2 className="mt-1.5 sm:mt-3 text-2xl min-[390px]:text-[28px] sm:text-4xl leading-tight font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 text-balance">
               <StaggerWords text={slide.title} />
             </h2>
-            <p className="welcome-rise mt-3 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-300 max-w-xl mx-auto" style={delay(700)}>
+            <p className="welcome-rise mt-1.5 sm:mt-3 text-[13px] sm:text-base leading-snug sm:leading-relaxed text-zinc-600 dark:text-zinc-300 max-w-xl mx-auto" style={delay(700)}>
               {slide.body}
             </p>
           </div>
         </div>
 
-        <div className="px-5 sm:px-10 pb-6 sm:pb-8 pt-5">
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-3">
+        <div className="shrink-0 px-4 sm:px-10 pb-3 sm:pb-8 pt-2.5 sm:pt-5">
+          <div className="flex flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={dismiss}
-              className="min-h-[48px] px-5 py-3 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-zinc-500 transition-colors cursor-pointer"
+              className="min-h-[44px] flex-1 px-3 sm:flex-none sm:px-5 py-2.5 sm:py-3 text-[13px] sm:text-sm whitespace-nowrap font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-zinc-500 transition-colors cursor-pointer"
             >
               Explore first
             </button>
             <button
               type="button"
               onClick={handleSignIn}
-              className="min-h-[48px] px-6 py-3 text-sm font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-500 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] flex-1 px-3 sm:flex-none sm:px-6 py-2.5 sm:py-3 text-[13px] sm:text-sm whitespace-nowrap font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-500 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
                 <path fill="#fff" d="M12 5.04c1.62 0 3.06.56 4.2 1.64l3.12-3.12C17.46 1.8 14.96.75 12 .75 7.62.75 3.84 3.27 1.94 6.96l3.66 2.84C6.48 7.02 9.05 5.04 12 5.04z" opacity=".95"/>
@@ -552,7 +555,7 @@ export function WelcomeSlideshow({
             </button>
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-1.5 sm:mt-4 flex items-center justify-between">
             <button
               type="button"
               onClick={() => {
@@ -561,7 +564,7 @@ export function WelcomeSlideshow({
               }}
               disabled={index === 0}
               aria-label="Previous slide"
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white disabled:opacity-35 disabled:cursor-default transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[44px] px-3 text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white disabled:opacity-35 disabled:cursor-default transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               Back
@@ -576,7 +579,7 @@ export function WelcomeSlideshow({
                 next();
               }}
               aria-label={isLast ? 'Finish welcome slideshow' : 'Next slide'}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-sm font-medium text-rose-600 dark:text-rose-400 hover:underline underline-offset-4 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[44px] px-3 text-sm font-medium text-rose-600 dark:text-rose-400 hover:underline underline-offset-4 transition-colors cursor-pointer"
             >
               {isLast ? 'Start exploring' : 'Next'}
               <ArrowRight className="w-4 h-4" />
