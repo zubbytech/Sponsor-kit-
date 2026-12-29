@@ -22,7 +22,7 @@ interface PaidPlanSpec {
 
 const SERVER_PLAN_CATALOG: Record<PaidPlanSpec['planKey'], PaidPlanSpec> = {
   plus: { planKey: 'plus', side: 'Creator', tier: 'plus', name: 'Creator Plus', priceUsd: 5 },
-  pro: { planKey: 'pro', side: 'Creator', tier: 'pro', name: 'Studio Pro', priceUsd: 10 },
+  pro: { planKey: 'pro', side: 'Creator', tier: 'pro', name: 'Creator Pro', priceUsd: 10 },
   sponsor_10: { planKey: 'sponsor_10', side: 'Sponsor', tier: 'sponsor_10', name: 'Scout 10', priceUsd: 9 },
   sponsor_20: { planKey: 'sponsor_20', side: 'Sponsor', tier: 'sponsor_20', name: 'Growth 20', priceUsd: 19 },
   sponsor_unlimited: {
