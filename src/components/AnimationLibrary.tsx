@@ -29,7 +29,7 @@ const PAGE_SIZE = 24;
 
 function SkillCard({ skill }: { skill: AnimationSkill }) {
   return (
-    <article className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors">
+    <article className="card-lift bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col hover:border-zinc-400 dark:hover:border-zinc-600">
       <a href={skill.videoUrl} target="_blank" rel="noopener noreferrer" className="relative block bg-zinc-200 dark:bg-zinc-800">
         <img
           src={skill.thumbnail}
@@ -117,8 +117,12 @@ export function AnimationLibraryTeaser({ onOpenLibrary }: { onOpenLibrary: () =>
 
 export function AnimationLibrary({
   onOpenPricing,
+  isSignedIn,
+  onSignIn,
 }: {
   onOpenPricing: () => void;
+  isSignedIn?: boolean;
+  onSignIn?: () => void | Promise<void>;
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -163,7 +167,7 @@ export function AnimationLibrary({
         <ArrowRight className="w-3.5 h-3.5" />
       </button>
 
-      <DailySkillDrop variant="library" onOpenPricing={onOpenPricing} />
+      <DailySkillDrop variant="library" onOpenPricing={onOpenPricing} isSignedIn={isSignedIn} onSignIn={onSignIn} />
 
       <div className="mt-8 flex flex-col gap-4">
         <label className="relative block max-w-xl">

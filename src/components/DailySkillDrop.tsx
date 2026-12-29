@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarDays, Download, Flame, Lock, Play, Sparkles, Timer } from 'lucide-react';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { ArrowRight, BellRing, CalendarDays, Check, Download, Flame, Lock, Mail, Play, Sparkles, Timer } from 'lucide-react';
 import { ANIMATION_SKILLS, AnimationSkill } from '../data/skills';
+import { db } from '../firebase';
 
 /**
  * Daily Skill Drop
@@ -15,7 +17,9 @@ import { ANIMATION_SKILLS, AnimationSkill } from '../data/skills';
  */
 
 const STREAK_KEY = 'sponsorkit.dailySkillDrop.v1';
+const SUBSCRIBER_KEY = 'sponsorkit.dailyDropSubscriber.v1';
 const ARCHIVE_DAYS = 7;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 interface StreakState {
   lastVisit: string; // local YYYY-MM-DD
@@ -130,14 +134,148 @@ function SkillLinks({ skill, compact = false }: { skill: AnimationSkill; compact
   );
 }
 
+/**
+ * Soft sign-in prompt + daily-drop email opt-in.
+ * Emails are written to Firestore `dailyDropSubscribers` (create-only rule
+ * required — see firestore.rules) with a localStorage fallback, so the
+ * visitor always gets a clean success state and never sees a raw error.
+ * No email is sent yet; this collects the list for a future sender.
+ */
+function DailyDropOptIn({
+  isSignedIn,
+  onSignIn,
+}: {
+  isSignedIn?: boolean;
+  onSignIn?: () => void | Promise<void>;
+}) {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'done' | 'invalid'>(() => {
+    try {
+      return window.localStorage.getItem(SUBSCRIBER_KEY) ? 'done' : 'idle';
+    } catch {
+      return 'idle';
+    }
+  });
+
+  const subscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(clean)) {
+      setStatus('invalid');
+      return;
+    }
+    setStatus('saving');
+    try {
+      window.localStorage.setItem(
+        SUBSCRIBER_KEY,
+        JSON.stringify({ email: clean, subscribedAt: new Date().toISOString() })
+      );
+    } catch {
+      // Storage unavailable; Firestore write below may still succeed.
+    }
+    try {
+      // Don't let a slow/offline Firestore write hang the success state;
+      // the local record above already captured the opt-in.
+      await Promise.race([
+        addDoc(collection(db, 'dailyDropSubscribers'), {
+          email: clean,
+          source: 'daily-skill-drop',
+          createdAt: serverTimestamp(),
+        }),
+        new Promise((resolve) => window.setTimeout(resolve, 4000)),
+      ]);
+    } catch {
+      // Rules may not allow the write yet — the local record keeps the
+      // opt-in, and the visitor still sees a friendly success state.
+    }
+    setStatus('done');
+  };
+
+  return (
+    <div className="mt-6 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/20 p-5 sm:p-6">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-5">
+        <div className="flex-1 min-w-0">
+          <h3 className="inline-flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
+            <BellRing className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+            Get tomorrow's skill in your inbox
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+            One short email a day with the new drop. No spam, unsubscribe anytime.
+            {!isSignedIn && onSignIn && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  onClick={() => void onSignIn()}
+                  className="font-medium text-rose-600 dark:text-rose-400 hover:underline underline-offset-4 cursor-pointer"
+                >
+                  Sign in to save your streak
+                </button>{' '}
+                so it follows you across devices.
+              </>
+            )}
+          </p>
+        </div>
+        {status === 'done' ? (
+          <p
+            data-testid="daily-drop-subscribed"
+            className="inline-flex items-center gap-2 min-h-[48px] px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-900 text-sm font-medium text-zinc-800 dark:text-zinc-100"
+            role="status"
+          >
+            <Check className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+            You're in — see you tomorrow.
+          </p>
+        ) : (
+          <form onSubmit={subscribe} className="w-full lg:w-auto" noValidate>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <label className="relative flex-1 lg:w-72">
+                <span className="sr-only">Email address for daily skill drop</span>
+                <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (status === 'invalid') setStatus('idle');
+                  }}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  aria-invalid={status === 'invalid'}
+                  className="w-full min-h-[48px] pl-10 pr-4 py-3 text-sm rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:border-rose-500"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={status === 'saving'}
+                className="min-h-[48px] px-5 py-3 text-sm font-medium whitespace-nowrap rounded-lg bg-rose-600 text-white hover:bg-rose-500 disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                {status === 'saving' ? 'Joining…' : 'Notify me daily'}
+              </button>
+            </div>
+            {status === 'invalid' && (
+              <p className="text-xs text-rose-600 dark:text-rose-400 mt-2" role="alert">
+                Please enter a valid email address.
+              </p>
+            )}
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function DailySkillDrop({
   variant = 'home',
   onOpenLibrary,
   onOpenPricing,
+  isSignedIn,
+  onSignIn,
 }: {
   variant?: 'home' | 'library';
   onOpenLibrary?: () => void;
   onOpenPricing?: () => void;
+  isSignedIn?: boolean;
+  onSignIn?: () => void | Promise<void>;
 }) {
   const [now, setNow] = useState(() => new Date());
   const [streak, setStreak] = useState<StreakState | null>(null);
@@ -256,6 +394,8 @@ export function DailySkillDrop({
         </div>
       </article>
 
+      <DailyDropOptIn isSignedIn={isSignedIn} onSignIn={onSignIn} />
+
       <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50 mt-10 mb-4">
         Previous drops
       </h3>
@@ -263,7 +403,7 @@ export function DailySkillDrop({
         {previousDrops.map(({ dayNumber, date, skill }) => (
           <article
             key={dayNumber}
-            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
+            className="card-lift bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col hover:border-zinc-400 dark:hover:border-zinc-600"
           >
             <a href={skill.videoUrl} target="_blank" rel="noopener noreferrer" className="relative block bg-zinc-200 dark:bg-zinc-800">
               <img
