@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Download, Play, Search, Sparkles } from 'lucide-react';
 import { ANIMATION_SKILLS, SKILL_CATEGORIES, AnimationSkill } from '../data/skills';
+import { DailySkillDrop } from './DailySkillDrop';
 
 const PAGE_SIZE = 24;
 
@@ -61,7 +62,7 @@ export function AnimationLibraryTeaser({ onOpenLibrary }: { onOpenLibrary: () =>
           <div>
             <div className="flex items-center gap-2 text-sm font-medium text-rose-600 dark:text-rose-400 mb-2">
               <Sparkles className="w-4 h-4" />
-              <span>03. Animation Skill Library</span>
+              <span>04. Animation Skill Library</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
               {ANIMATION_SKILLS.length} free AI animation skills, in one place
@@ -138,6 +139,8 @@ export function AnimationLibrary({
         <span>See Creator Plus ($5/mo)</span>
         <ArrowRight className="w-3.5 h-3.5" />
       </button>
+
+      <DailySkillDrop variant="library" onOpenPricing={onOpenPricing} />
 
       <div className="mt-8 flex flex-col gap-4">
         <label className="relative block max-w-xl">
