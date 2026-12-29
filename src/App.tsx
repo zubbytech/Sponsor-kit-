@@ -980,8 +980,11 @@ export default function App() {
               type="button"
               onClick={() => navigateToHomeSection()}
               className={`hover:text-zinc-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'home' ? 'text-zinc-950 dark:text-white font-semibold' : ''
+                activeTab === 'home'
+                  ? 'text-zinc-950 dark:text-white font-semibold underline underline-offset-4 decoration-2'
+                  : ''
               }`}
+              aria-current={activeTab === 'home' ? 'page' : undefined}
             >
               For Creators
             </button>
@@ -992,8 +995,11 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`hover:text-zinc-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'sponsors' ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''
+                activeTab === 'sponsors'
+                  ? 'text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-4 decoration-2'
+                  : ''
               }`}
+              aria-current={activeTab === 'sponsors' ? 'page' : undefined}
             >
               For Sponsors
             </button>
@@ -1004,8 +1010,11 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`hover:text-zinc-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'campaigns' ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''
+                activeTab === 'campaigns'
+                  ? 'text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-4 decoration-2'
+                  : ''
               }`}
+              aria-current={activeTab === 'campaigns' ? 'page' : undefined}
             >
               Campaigns
             </button>
@@ -1023,10 +1032,18 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`hover:text-zinc-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'library' ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''
+                activeTab === 'library'
+                  ? 'text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-4 decoration-2'
+                  : ''
               }`}
+              aria-current={activeTab === 'library' ? 'page' : undefined}
             >
-              Animation Library
+              <span className="inline-flex items-center gap-1.5">
+                Animation Library
+                <span className="text-[10px] font-semibold leading-none px-1.5 py-0.5 rounded-full bg-rose-600 text-white">
+                  New
+                </span>
+              </span>
             </button>
             <button
               type="button"
@@ -1101,8 +1118,8 @@ export default function App() {
                         className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-md text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <AnimatedGlobeIcon className="w-3.5 h-3.5 shrink-0" />
-                        <span className="sm:hidden">Sponsors ({directoryChannels.length})</span>
-                        <span className="hidden sm:inline">For Sponsors ({directoryChannels.length} Channels)</span>
+                        <span className="sm:hidden">{`Sponsors (${directoryChannels.length})`}</span>
+                        <span className="hidden sm:inline">{`For Sponsors (${directoryChannels.length} Channels)`}</span>
                       </button>
                     </div>
 
@@ -1833,7 +1850,7 @@ export default function App() {
 
       {/* Quiet Editorial Footer with Legal & Merchant Compliance Links */}
       <footer className="border-t border-zinc-200 dark:border-zinc-800 pt-10 pb-24 md:pb-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400 text-center md:text-left">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-600 dark:text-zinc-300 text-center md:text-left">
           <button
             type="button"
             onClick={() => navigateToHomeSection()}
