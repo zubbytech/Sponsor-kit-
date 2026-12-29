@@ -16,7 +16,7 @@ import {
 import { SponsorKitBrand } from './SponsorKitLogo';
 import { Briefcase, Inbox, LogOut, Moon, Sun, User as UserIcon, X } from 'lucide-react';
 
-export type AppViewTab = 'home' | 'sponsors' | 'campaigns' | 'studio' | 'inbox' | 'profile';
+export type AppViewTab = 'home' | 'sponsors' | 'campaigns' | 'library' | 'studio' | 'inbox' | 'profile';
 
 interface MenuDrawerProps {
   open: boolean;
@@ -88,6 +88,12 @@ export function MenuDrawer({
       label: 'Campaign Board',
       description: 'Open brand briefs & creator pitches',
       icon: <Briefcase className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
+    },
+    {
+      id: 'library',
+      label: 'Animation Library',
+      description: '60 free AI animation skills & tutorials',
+      icon: <AnimatedPlaySignalIcon className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
     },
     {
       id: 'studio',

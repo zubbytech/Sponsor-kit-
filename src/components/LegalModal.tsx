@@ -120,10 +120,10 @@ export function LegalModal({ docType, onSelectDoc, onClose }: LegalModalProps) {
                 Effective December 2026 · Creator &amp; Sponsor Subscriptions
               </p>
               <p>
-                <strong>Monthly Subscriptions:</strong> Creator plans ($5/mo Creator Plus, $10/mo Studio Pro) and Sponsor Discovery plans ($9/mo Scout 10, $19/mo Growth 20, $29/mo Brand Unlimited) renew monthly and can be canceled at any time before the next billing date with zero cancellation fees.
+                <strong>Monthly Subscriptions:</strong> Creator plans ($5/mo Creator Plus, $10/mo Creator Pro) and Sponsor Discovery plans ($9/mo Scout 10, $19/mo Growth 20, $29/mo Brand Unlimited) renew monthly and can be canceled at any time before the next billing date with zero cancellation fees.
               </p>
               <p>
-                <strong>7-Day Refund Window:</strong> First-time Creator Plus or Studio Pro upgrades, as well as Sponsor Discovery plans with 0 used creator unlocks, qualify for a full refund within 7 days of charge. Email support with your account email and transaction reference.
+                <strong>7-Day Refund Window:</strong> First-time Creator Plus or Creator Pro upgrades, as well as Sponsor Discovery plans with 0 used creator unlocks, qualify for a full refund within 7 days of charge. Email support with your account email and transaction reference.
               </p>
             </>
           )}
