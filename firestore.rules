@@ -421,6 +421,20 @@ service cloud.firestore {
       }
     }
 
+    // Daily Skill Drop email opt-ins: anyone may subscribe (create only,
+    // strict shape), nobody can read/list/update/delete from the client.
+    // Zubby reads the list in the Firebase Console / Admin SDK.
+    match /dailyDropSubscribers/{subscriberId} {
+      allow create: if incoming().keys().hasOnly(['email', 'source', 'createdAt'])
+        && incoming().email is string
+        && incoming().email.size() >= 3
+        && incoming().email.size() <= 120
+        && incoming().email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && incoming().source == 'daily-skill-drop'
+        && incoming().createdAt == request.time;
+      allow get, list, update, delete: if false;
+    }
+
     match /sponsorCampaigns/{campaignId} {
       allow get: if isValidId(campaignId) && (
         existing().status == 'open' ||
