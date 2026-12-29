@@ -1,19 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flame, Handshake, LibraryBig, X, Zap } from 'lucide-react';
 import { ANIMATION_SKILLS } from '../data/skills';
+import { SponsorKitLogo } from './SponsorKitLogo';
 import heroStudioImg from '../assets/images/hero_creator_studio_1797420672995.jpg';
 import sponsorDeskImg from '../assets/images/sponsor_showcase_desk_1797420673113.jpg';
 
 /**
- * Welcome slideshow — first visit only.
+ * Welcome slideshow — first visit only, fully animated.
  *
- * A dismissible full-screen carousel introducing SponsorKit. This is NOT a
+ * A dismissible full-screen carousel introducing SponsorKit: animated logo
+ * intro, then one animated slide per thing the site does (live rate card,
+ * sponsor matching, free animation skills, daily skill drop). This is NOT a
  * sign-in wall: "Explore first" always skips straight into the site, and
  * dismissal/completion is remembered in localStorage so it shows once.
+ * It can be replayed anytime from the footer's "See how it works" link.
  * Sign-in reuses the app's existing Google flow via the onSignIn prop.
+ * All motion is CSS keyframes (see index.css "Welcome slideshow") and is
+ * disabled under prefers-reduced-motion.
  */
 
 export const WELCOME_SEEN_KEY = 'sponsorkit.welcomeSeen.v1';
+const SLIDE_MS = 6000;
 
 export function hasSeenWelcome(): boolean {
   try {
@@ -31,46 +38,326 @@ function markWelcomeSeen() {
   }
 }
 
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/** Stagger helper: animation-delay for the i-th element in a sequence. */
+const delay = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
+
+/** Headline words stagger in one by one. */
+function StaggerWords({ text, base = 250, step = 90 }: { text: string; base?: number; step?: number }) {
+  return (
+    <>
+      {text.split(' ').map((word, i) => (
+        <span key={`${word}-${i}`} className="welcome-word" style={delay(base + i * step)}>
+          {word}
+          {i < text.split(' ').length - 1 ? '\u00A0' : ''}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Animated number that counts up when its slide appears. */
+function CountUp({
+  to,
+  prefix = '',
+  suffix = '',
+  duration = 1400,
+  startDelay = 500,
+}: {
+  to: number;
+  prefix?: string;
+  suffix?: string;
+  duration?: number;
+  startDelay?: number;
+}) {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? to : 0));
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setValue(to);
+      return;
+    }
+    let raf = 0;
+    let start: number | null = null;
+    const timer = window.setTimeout(() => {
+      const tick = (now: number) => {
+        if (start === null) start = now;
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        setValue(Math.round(to * eased));
+        if (t < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, startDelay);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [to, duration, startDelay]);
+
+  return (
+    <span className="tabular-nums">
+      {prefix}
+      {value.toLocaleString('en-US')}
+      {suffix}
+    </span>
+  );
+}
+
+/** Bolt-"K" from the wordmark, for the animated logo intro. */
+function BoltK({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 18 22" fill="none" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id="welcome-k-grad" x1="6" y1="3" x2="16" y2="19" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F59E0B" />
+          <stop offset="55%" stopColor="#F43F5E" />
+          <stop offset="100%" stopColor="#E11D48" />
+        </linearGradient>
+      </defs>
+      <rect x="1.6" y="3" width="3.2" height="16" rx="0.6" fill="currentColor" />
+      <path d="M12.1 3H15.6L8.6 10.4H11.6L16.0 19H12.4L8.6 11.7H6.0L12.1 3Z" fill="url(#welcome-k-grad)" />
+    </svg>
+  );
+}
+
+/** Slide 1 visual: the logo builds itself — tile pops, letters stagger in. */
+function LogoIntroVisual() {
+  const letters = 'Sponsor'.split('');
+  return (
+    <div className="relative flex flex-col items-center justify-center px-5 pt-10 pb-2 sm:pt-14 overflow-hidden" aria-hidden="true">
+      <span className="welcome-blob welcome-blob-a" />
+      <span className="welcome-blob welcome-blob-b" />
+      <span className="welcome-ring" style={delay(150)} />
+      <span className="welcome-ring welcome-ring-late" style={delay(900)} />
+      <span className="welcome-spark welcome-spark-1" style={delay(650)}>✦</span>
+      <span className="welcome-spark welcome-spark-2" style={delay(850)}>✦</span>
+      <span className="welcome-spark welcome-spark-3" style={delay(1050)}>✦</span>
+
+      <div className="welcome-logo-tile relative">
+        <SponsorKitLogo className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_18px_35px_rgba(225,29,72,0.35)]" />
+        <span className="welcome-logo-shine" />
+      </div>
+
+      <p className="mt-5 font-display font-bold tracking-tight whitespace-nowrap text-5xl sm:text-6xl leading-none text-zinc-900 dark:text-white">
+        {letters.map((letter, i) => (
+          <span key={i} className="welcome-letter" style={delay(450 + i * 70)}>
+            {letter}
+          </span>
+        ))}
+        <span className="welcome-letter" style={delay(450 + letters.length * 70)}>
+          <BoltK className="inline-block w-[0.8em] h-[0.98em] ml-[0.04em] mr-[0.01em] translate-y-[0.11em]" />
+        </span>
+        <span className="welcome-letter text-rose-600 dark:text-rose-400" style={delay(450 + (letters.length + 1) * 70)}>
+          i
+        </span>
+        <span className="welcome-letter text-rose-600 dark:text-rose-400" style={delay(450 + (letters.length + 2) * 70)}>
+          t
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/** Slide 2 visual: a live rate card building itself, prices counting up. */
+function RateCardVisual() {
+  const rows = [
+    { label: '60s integration', value: 2600, bar: '82%' },
+    { label: 'Dedicated video', value: 5600, bar: '100%' },
+    { label: 'Shorts mention', value: 650, bar: '34%' },
+  ];
+  return (
+    <div className="relative px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
+      <img
+        src={heroStudioImg}
+        alt=""
+        className="welcome-kenburns absolute inset-x-5 sm:inset-x-10 top-14 sm:top-16 h-52 sm:h-64 w-[calc(100%-2.5rem)] sm:w-[calc(100%-5rem)] object-cover rounded-2xl opacity-25 dark:opacity-20"
+      />
+      <div className="welcome-card-in relative mx-auto max-w-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 shadow-xl p-4 sm:p-5" style={delay(150)}>
+        <div className="flex items-center justify-between pr-12">
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Your live rate card
+          </p>
+          <span className="welcome-rise inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400" style={delay(500)}>
+            <span className="welcome-live-dot" />
+            LIVE
+          </span>
+        </div>
+        <p className="welcome-rise mt-1 text-sm text-zinc-600 dark:text-zinc-300" style={delay(350)}>
+          From your last 10 uploads
+        </p>
+        <div className="mt-4 space-y-3.5">
+          {rows.map((row, i) => (
+            <div key={row.label} className="welcome-rise" style={delay(600 + i * 280)}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{row.label}</span>
+                <span className="text-lg font-bold text-zinc-900 dark:text-white">
+                  <CountUp to={row.value} prefix="$" startDelay={700 + i * 280} />
+                </span>
+              </div>
+              <div className="mt-1.5 h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                <div
+                  className="welcome-bar h-full rounded-full bg-gradient-to-r from-rose-600 to-amber-500"
+                  style={{ width: row.bar, animationDelay: `${750 + i * 280}ms` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Slide 3 visual: sponsor matching — photo zoom + match cards popping in. */
+function MatchingVisual() {
+  const matches = [
+    { brand: 'Tech brand', detail: 'Paid brief posted', amount: '$3,200' },
+    { brand: 'Finance app', detail: 'Wants your niche', amount: '$1,850' },
+  ];
+  return (
+    <div className="relative px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
+      <div className="relative overflow-hidden rounded-2xl bg-zinc-200 dark:bg-zinc-800">
+        <img src={sponsorDeskImg} alt="" className="welcome-kenburns w-full h-52 sm:h-64 object-cover" />
+        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+        <span className="welcome-pop absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold px-3 py-1.5 shadow-lg" style={delay(450)}>
+          <Handshake className="w-3.5 h-3.5" />
+          New match
+        </span>
+      </div>
+      <div className="relative -mt-8 mx-auto max-w-sm space-y-2.5 px-1">
+        {matches.map((match, i) => (
+          <div
+            key={match.brand}
+            className="welcome-card-in flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg px-4 py-3"
+            style={delay(700 + i * 350)}
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-white truncate">{match.brand}</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{match.detail}</p>
+            </div>
+            <span className="text-base font-bold text-rose-600 dark:text-rose-400 tabular-nums">{match.amount}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Slide 4 visual: skill thumbnails cascading in. */
+function SkillsVisual() {
+  const thumbs = ANIMATION_SKILLS.slice(0, 8);
+  return (
+    <div className="px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
+      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+        {thumbs.map((skill, i) => (
+          <img
+            key={skill.thumbnail}
+            src={skill.thumbnail}
+            alt=""
+            loading="lazy"
+            className="welcome-thumb w-full h-16 sm:h-24 object-cover rounded-xl saturate-[0.9] ring-1 ring-black/10 bg-zinc-200 dark:bg-zinc-800"
+            style={delay(200 + i * 110)}
+          />
+        ))}
+      </div>
+      <p className="welcome-pop mt-4 text-center text-sm font-semibold text-zinc-700 dark:text-zinc-200" style={delay(1150)}>
+        <span className="text-rose-600 dark:text-rose-400 text-xl font-bold">
+          <CountUp to={ANIMATION_SKILLS.length} startDelay={1200} duration={900} />
+        </span>{' '}
+        free skills · 3D shorts · what-if · Blender · Remotion
+      </p>
+    </div>
+  );
+}
+
+/** Slide 5 visual: today's drop flipping in, streak flame pulsing. */
+function DailyDropVisual() {
+  const drop = ANIMATION_SKILLS[8] || ANIMATION_SKILLS[0];
+  return (
+    <div className="px-5 sm:px-10 pt-14 sm:pt-16" aria-hidden="true">
+      <div className="welcome-flip-in relative mx-auto max-w-md overflow-hidden rounded-2xl ring-1 ring-black/10 bg-zinc-200 dark:bg-zinc-800 shadow-xl" style={delay(150)}>
+        <img src={drop.thumbnail} alt="" loading="lazy" className="welcome-kenburns w-full h-44 sm:h-56 object-cover saturate-[0.9]" />
+        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+        <span className="welcome-pop absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-zinc-950/80 text-white text-xs font-semibold px-3 py-1.5" style={delay(600)}>
+          <Flame className="w-3.5 h-3.5 text-amber-400" />
+          Today&apos;s drop
+        </span>
+        <p className="welcome-rise absolute bottom-3 inset-x-4 text-white text-sm sm:text-base font-semibold leading-snug line-clamp-2" style={delay(750)}>
+          {drop.title}
+        </p>
+      </div>
+      <div className="mt-5 flex items-center justify-center gap-3">
+        <span className="welcome-flame inline-flex items-center justify-center w-11 h-11 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
+          <Flame className="w-6 h-6" />
+        </span>
+        <div className="flex items-center gap-1.5">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <span
+              key={i}
+              className={`welcome-streak-dot block w-3 h-3 rounded-full ${i < 5 ? 'bg-rose-600' : 'bg-zinc-300 dark:bg-zinc-700'}`}
+              style={delay(900 + i * 160)}
+            />
+          ))}
+        </div>
+        <span className="welcome-rise text-sm font-semibold text-zinc-700 dark:text-zinc-200" style={delay(1900)}>
+          5-day streak
+        </span>
+      </div>
+    </div>
+  );
+}
+
 interface Slide {
   eyebrow: string;
   title: string;
   body: string;
   icon: React.ReactNode;
-  image?: string;
-  imageAlt?: string;
-  thumbnails?: string[];
+  visual: React.ReactNode;
 }
 
 const SLIDES: Slide[] = [
   {
     eyebrow: 'Welcome to SponsorKit',
+    title: 'Know your worth. Get sponsored.',
+    body: 'SponsorKit is the home for YouTube creators and the brands who sponsor them — live rate cards, sponsor matching, and free animation skills, all in one place.',
+    icon: <Zap className="w-5 h-5" />,
+    visual: <LogoIntroVisual />,
+  },
+  {
+    eyebrow: 'Live rate card',
     title: 'Publish your live rate card',
     body: 'Stop sending outdated PDF rate cards. SponsorKit calculates fair sponsorship rates from your last 10 uploads and publishes a verified, always-current media kit sponsors can trust.',
     icon: <Zap className="w-5 h-5" />,
-    image: heroStudioImg,
-    imageAlt: 'YouTube creator filming in a studio',
+    visual: <RateCardVisual />,
   },
   {
     eyebrow: 'For creators & sponsors',
     title: 'Get matched with sponsors',
     body: 'Brands browse verified channels and post paid campaign briefs. You pitch directly — no agency middlemen, and creators keep 100% of deal payouts.',
     icon: <Handshake className="w-5 h-5" />,
-    image: sponsorDeskImg,
-    imageAlt: 'Sponsor reviewing creator channels at a desk',
+    visual: <MatchingVisual />,
   },
   {
     eyebrow: 'Animation Library',
     title: `${ANIMATION_SKILLS.length} free animation skills`,
     body: 'A curated directory of free AI animation skills from creators across YouTube — 3D shorts, what-if cartoons, Remotion, Blender and more. Browse free, no account needed.',
     icon: <LibraryBig className="w-5 h-5" />,
-    thumbnails: ANIMATION_SKILLS.slice(0, 4).map((s) => s.thumbnail),
+    visual: <SkillsVisual />,
   },
   {
     eyebrow: 'Daily Skill Drop',
     title: 'A new skill drop every day',
     body: 'One fresh animation skill featured daily, with a streak to keep alive. Sign in with Google to save your streak and get tomorrow\'s drop in your inbox.',
     icon: <Flame className="w-5 h-5" />,
-    thumbnails: ANIMATION_SKILLS.slice(4, 8).map((s) => s.thumbnail),
+    visual: <DailyDropVisual />,
   },
 ];
 
@@ -94,10 +381,13 @@ export function WelcomeSlideshow({
     onClose();
   }, [onClose]);
 
-  const goTo = useCallback((next: number) => {
-    setDirection(next >= index ? 1 : -1);
-    setIndex(Math.max(0, Math.min(SLIDES.length - 1, next)));
-  }, [index]);
+  const goTo = useCallback(
+    (nextIndex: number) => {
+      setDirection(nextIndex >= index ? 1 : -1);
+      setIndex(Math.max(0, Math.min(SLIDES.length - 1, nextIndex)));
+    },
+    [index],
+  );
 
   const next = useCallback(() => {
     if (isLast) {
@@ -119,7 +409,7 @@ export function WelcomeSlideshow({
     const id = window.setTimeout(() => {
       setDirection(1);
       setIndex((i) => Math.min(SLIDES.length - 1, i + 1));
-    }, 6000);
+    }, SLIDE_MS);
     return () => window.clearTimeout(id);
   }, [index, paused, isLast]);
 
@@ -161,7 +451,7 @@ export function WelcomeSlideshow({
         aria-modal="true"
         aria-label="Welcome to SponsorKit"
         data-testid="welcome-slideshow"
-        className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto no-scrollbar rounded-3xl bg-[#faf9f7] dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xl outline-none"
+        className="welcome-dialog relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto no-scrollbar rounded-3xl bg-[#faf9f7] dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xl outline-none"
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0].clientX;
           setPaused(true);
@@ -174,11 +464,43 @@ export function WelcomeSlideshow({
           else if (dx >= 48) back();
         }}
       >
+        {/* Story-style progress segments */}
+        <div className="absolute top-3 inset-x-4 sm:inset-x-6 z-10 flex gap-1.5" role="tablist" aria-label="Welcome slides">
+          {SLIDES.map((s, i) => (
+            <button
+              key={s.title}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              aria-label={`Go to slide ${i + 1}: ${s.title}`}
+              onClick={() => {
+                setPaused(true);
+                goTo(i);
+              }}
+              className="flex-1 min-h-[24px] inline-flex items-center cursor-pointer"
+            >
+              <span className="relative block w-full h-1.5 rounded-full bg-zinc-900/15 dark:bg-white/20 overflow-hidden">
+                {i < index && <span className="absolute inset-0 bg-rose-600" />}
+                {i === index &&
+                  (paused || isLast ? (
+                    <span className="absolute inset-0 bg-rose-600" />
+                  ) : (
+                    <span
+                      key={index}
+                      className="welcome-progress absolute inset-y-0 left-0 bg-rose-600"
+                      style={{ animationDuration: `${SLIDE_MS}ms` }}
+                    />
+                  ))}
+              </span>
+            </button>
+          ))}
+        </div>
+
         <button
           type="button"
           onClick={dismiss}
           aria-label="Close welcome slideshow"
-          className="absolute top-3 right-3 z-10 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 transition-colors cursor-pointer"
+          className="absolute top-9 right-3 z-10 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -188,69 +510,25 @@ export function WelcomeSlideshow({
           className={`welcome-slide ${direction === 1 ? 'welcome-slide-next' : 'welcome-slide-prev'}`}
           aria-live="polite"
         >
-          {slide.image ? (
-            <div className="relative bg-zinc-200 dark:bg-zinc-800">
-              <img
-                src={slide.image}
-                alt={slide.imageAlt || ''}
-                className="w-full h-52 sm:h-72 object-cover"
-              />
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2 p-3 pb-0 sm:p-4 sm:pb-0" aria-hidden="true">
-              {slide.thumbnails?.map((src) => (
-                <img
-                  key={src}
-                  src={src}
-                  alt=""
-                  loading="lazy"
-                  className="w-full h-24 sm:h-36 object-cover rounded-xl saturate-[0.9] ring-1 ring-black/10"
-                />
-              ))}
-            </div>
-          )}
+          {slide.visual}
 
-          <div className="px-5 sm:px-10 pt-6 sm:pt-8 pb-2 text-center">
-            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+          <div className="px-5 sm:px-10 pt-6 sm:pt-7 pb-2 text-center">
+            <p className="welcome-rise inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400" style={delay(150)}>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose-50 dark:bg-rose-950/40">
                 {slide.icon}
               </span>
               {slide.eyebrow}
             </p>
             <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 text-balance">
-              {slide.title}
+              <StaggerWords text={slide.title} />
             </h2>
-            <p className="mt-3 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-300 max-w-xl mx-auto">
+            <p className="welcome-rise mt-3 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-300 max-w-xl mx-auto" style={delay(700)}>
               {slide.body}
             </p>
           </div>
         </div>
 
-        <div className="px-5 sm:px-10 pb-6 sm:pb-8 pt-4">
-          <div className="flex items-center justify-center gap-2 mb-5" role="tablist" aria-label="Welcome slides">
-            {SLIDES.map((s, i) => (
-              <button
-                key={s.title}
-                type="button"
-                role="tab"
-                aria-selected={i === index}
-                aria-label={`Go to slide ${i + 1}: ${s.title}`}
-                onClick={() => {
-                  setPaused(true);
-                  goTo(i);
-                }}
-                className={`min-h-[24px] inline-flex items-center cursor-pointer`}
-              >
-                <span
-                  className={`block h-2 rounded-full transition-all duration-300 ${
-                    i === index ? 'w-8 bg-rose-600' : 'w-2 bg-zinc-300 dark:bg-zinc-700'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-
+        <div className="px-5 sm:px-10 pb-6 sm:pb-8 pt-5">
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button
               type="button"
