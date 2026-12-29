@@ -83,6 +83,12 @@ const CheckoutPendingModal = lazy(() =>
 const LegalModal = lazy(() =>
   import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
 );
+const AnimationLibrary = lazy(() =>
+  import('./components/AnimationLibrary').then((m) => ({ default: m.AnimationLibrary }))
+);
+const AnimationLibraryTeaser = lazy(() =>
+  import('./components/AnimationLibrary').then((m) => ({ default: m.AnimationLibraryTeaser }))
+);
 
 function LazyViewFallback() {
   return (
@@ -1009,6 +1015,18 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setActiveTab('library');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`hover:text-zinc-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'library' ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''
+              }`}
+            >
+              Animation Library
+            </button>
+            <button
+              type="button"
               onClick={() => navigateToHomeSection('pricing')}
               className="hover:text-zinc-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -1349,6 +1367,16 @@ export default function App() {
               </div>
             </section>
 
+            {/* Animation Skill Library Teaser */}
+            <Suspense fallback={null}>
+              <AnimationLibraryTeaser
+                onOpenLibrary={() => {
+                  setActiveTab('library');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </Suspense>
+
             {/* Dual-Sided Pricing Section: Creator Plans ($0/$5/$10) & Sponsor Plans ($0/$9/$19/$29) */}
             <section
               id="pricing"
@@ -1358,7 +1386,7 @@ export default function App() {
                 <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
                   <div className="inline-flex items-center gap-2 text-sm font-medium text-rose-600 dark:text-rose-400 mb-2">
                     <AnimatedCrownIcon className="w-4 h-4" />
-                    <span>03. Transparent Creator &amp; Sponsor Pricing</span>
+                    <span>04. Transparent Creator &amp; Sponsor Pricing</span>
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                     {pricingTab === 'creators'
@@ -1671,6 +1699,18 @@ export default function App() {
           </>
         )}
 
+        {/* VIEW: Animation Skill Library */}
+        {activeTab === 'library' && (
+          <Suspense fallback={<LazyViewFallback />}>
+            <AnimationLibrary
+              onOpenPricing={() => {
+                setPricingTab('creators');
+                navigateToHomeSection('pricing');
+              }}
+            />
+          </Suspense>
+        )}
+
         {/* VIEW 2: For Sponsors — Channel Discovery & Comparison Directory */}
         {activeTab === 'sponsors' && (
           <Suspense fallback={<LazyViewFallback />}>
@@ -1799,6 +1839,16 @@ export default function App() {
               className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
             >
               Campaigns
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('library');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
+            >
+              Animation Library
             </button>
             <button
               type="button"
