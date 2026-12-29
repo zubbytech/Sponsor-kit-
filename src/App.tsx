@@ -1929,6 +1929,13 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setShowWelcome(true)}
+              className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
+            >
+              See how it works
+            </button>
+            <button
+              type="button"
               onClick={() => setLegalDoc('terms')}
               className="py-1.5 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
             >
